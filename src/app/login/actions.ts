@@ -6,6 +6,7 @@ import { exchangeCustomToken, verifyPasswordViaRest } from '@/lib/firebase-rest'
 import { createAndSendOtp, verifyOtp } from '@/lib/otp';
 
 export async function loginStep1(usernameOrEmail: string, password: string) {
+  const invalidCredentials = { ok: false as const, error: 'Invalid username or password.' };
   let email: string;
   let uid: string;
 
@@ -20,7 +21,7 @@ export async function loginStep1(usernameOrEmail: string, password: string) {
     const studentDoc = snap.docs[0];
     const data = studentDoc.data();
     if (data.accountStatus !== 'active') {
-      throw new Error('Account is not active. Contact your administrator.');
+      return { ok: false as const, error: 'Account is not active. Contact your administrator.' };
     }
     email = data.email;
     uid = studentDoc.id;
@@ -29,24 +30,24 @@ export async function loginStep1(usernameOrEmail: string, password: string) {
     try {
       const userRecord = await adminAuth.getUserByEmail(usernameOrEmail);
       const claims = userRecord.customClaims;
-      if (claims?.role !== 'admin') throw new Error('not admin');
+      if (claims?.role !== 'admin') return invalidCredentials;
       email = usernameOrEmail;
       uid = userRecord.uid;
     } catch {
-      throw new Error('Invalid username or password.');
+      return invalidCredentials;
     }
   }
 
   try {
     const identity = await verifyPasswordViaRest(email, password);
-    if (identity.uid !== uid) throw new Error('Invalid credentials.');
+    if (identity.uid !== uid) return invalidCredentials;
   } catch {
-    throw new Error('Invalid username or password.');
+    return invalidCredentials;
   }
 
   await createAndSendOtp(uid, email);
 
-  return { uid };
+  return { ok: true as const, uid };
 }
 
 export async function loginStep2(uid: string, otp: string) {

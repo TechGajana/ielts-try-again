@@ -35,11 +35,18 @@ export default function LoginPage() {
     setError('');
     setLoading(true);
     try {
-      const { uid } = await loginStep1(username, password);
-      sessionStorage.setItem('pendingUid', uid);
+      const result = await loginStep1(username, password);
+      if (!result.ok) {
+        setError(result.error);
+        setLoading(false);
+        return;
+      }
+
+      sessionStorage.setItem('pendingUid', result.uid);
       router.push('/login/otp');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not sign in. Please try again.');
+      console.error('Login step 1 failed:', err);
+      setError('Could not sign in right now. Please try again.');
       setLoading(false);
     }
   }

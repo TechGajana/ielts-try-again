@@ -8,7 +8,7 @@ export default async function MaterialsPage() {
   const materials = await listMaterialsForStudent(access?.allowedIds ?? []);
 
   return (
-    <div className="min-h-svh bg-background text-foreground">
+    <div className="student-brand min-h-svh bg-background text-foreground">
       <div className="mx-auto max-w-5xl px-6 py-10">
         <BackLink href="/dashboard" label="Dashboard" />
 

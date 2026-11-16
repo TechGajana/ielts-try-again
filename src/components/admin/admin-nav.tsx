@@ -7,8 +7,10 @@ import {
   Building2,
   CalendarClock,
   ClipboardCheck,
+  CreditCard,
   FileText,
   Headphones,
+  Layers,
   LayoutDashboard,
   Mic,
   PenLine,
@@ -18,7 +20,14 @@ import {
 } from 'lucide-react';
 import type { AdminRole } from '@/lib/admin-auth';
 
-const ITEMS: { href: string; label: string; icon: LucideIcon; exact?: boolean; primaryOnly?: boolean }[] = [
+const ITEMS: {
+  href: string;
+  label: string;
+  icon: LucideIcon;
+  exact?: boolean;
+  primaryOnly?: boolean;
+  excludePrefixes?: string[];
+}[] = [
   { href: '/admin', label: 'Dashboard', icon: LayoutDashboard, exact: true },
   { href: '/admin/content/reading', label: 'Reading content', icon: BookOpen },
   { href: '/admin/content/listening', label: 'Listening content', icon: Headphones },
@@ -29,7 +38,15 @@ const ITEMS: { href: string; label: string; icon: LucideIcon; exact?: boolean; p
   { href: '/admin/content/live-classes', label: 'Live classes', icon: CalendarClock },
   { href: '/admin/content/mock-tests', label: 'Mock tests', icon: ClipboardCheck },
   { href: '/admin/content/organizations', label: 'Institutes', icon: Building2, primaryOnly: true },
-  { href: '/admin/students', label: 'Students', icon: Users, primaryOnly: true },
+  { href: '/admin/students/batches', label: 'Batches', icon: Layers, primaryOnly: true },
+  { href: '/admin/students/payments', label: 'Payment history', icon: CreditCard, primaryOnly: true },
+  {
+    href: '/admin/students',
+    label: 'Students',
+    icon: Users,
+    primaryOnly: true,
+    excludePrefixes: ['/admin/students/batches', '/admin/students/payments'],
+  },
 ];
 
 export default function AdminNav({ role }: { role: AdminRole }) {
@@ -41,8 +58,10 @@ export default function AdminNav({ role }: { role: AdminRole }) {
       aria-label="Admin"
       className="flex gap-1 overflow-x-auto px-3 pb-3 lg:flex-1 lg:flex-col lg:overflow-visible lg:pb-0"
     >
-      {items.map(({ href, label, icon: Icon, exact }) => {
-        const active = exact ? pathname === href : pathname.startsWith(href);
+      {items.map(({ href, label, icon: Icon, exact, excludePrefixes }) => {
+        const active = exact
+          ? pathname === href
+          : pathname.startsWith(href) && !excludePrefixes?.some((prefix) => pathname.startsWith(prefix));
         return (
           <Link
             key={href}

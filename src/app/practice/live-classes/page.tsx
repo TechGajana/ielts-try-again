@@ -42,7 +42,7 @@ export default async function LiveClassesPage() {
   const past = classes.filter((c) => c.scheduledAt < cutoff);
 
   return (
-    <div className="min-h-svh bg-background text-foreground">
+    <div className="student-brand min-h-svh bg-background text-foreground">
       <div className="mx-auto max-w-3xl px-6 py-10">
         <BackLink href="/dashboard" label="Dashboard" />
 

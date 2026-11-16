@@ -188,7 +188,7 @@ export default function WritingAttemptClient({
     const reachedMin = words >= cfg.minWords;
 
     return (
-      <div className="min-h-svh bg-background text-foreground">
+      <div className="student-brand min-h-svh bg-background text-foreground">
         <TopBar subtitle={title} title={`Attempt ${active.attemptNumber} of ${MAX_WRITING_ATTEMPTS}`}>
           <span
             className={`hidden text-sm tabular-nums sm:block ${reachedMin ? 'text-emerald-600 dark:text-emerald-400' : 'text-muted-foreground'}`}
@@ -262,7 +262,7 @@ export default function WritingAttemptClient({
   /* ───────── Result (just submitted) ───────── */
   if (phase === 'result' && result) {
     return (
-      <div className="min-h-svh bg-background text-foreground">
+      <div className="student-brand min-h-svh bg-background text-foreground">
         <TopBar subtitle={title} title={`Attempt ${result.attemptNumber} feedback`} />
         <main className="mx-auto max-w-3xl px-6 py-10">
           <BackLink href={`/practice/writing/${categorySlug}`} label={prompt.category} />
@@ -303,7 +303,7 @@ export default function WritingAttemptClient({
 
   /* ───────── Intro + attempt history ───────── */
   return (
-    <div className="min-h-svh bg-background text-foreground">
+    <div className="student-brand min-h-svh bg-background text-foreground">
       <TopBar subtitle={cfg.label} title={title} />
       <main className="mx-auto max-w-3xl px-6 py-10">
         <BackLink href={`/practice/writing/${categorySlug}`} label={prompt.category} />

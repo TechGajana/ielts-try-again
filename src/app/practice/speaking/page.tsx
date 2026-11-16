@@ -1,6 +1,7 @@
 import { adminDb, adminAuth } from '@/lib/firebase-admin';
 import { cookies } from 'next/headers';
 import SpeakingBrowser from './SpeakingBrowser';
+import { getStudentOrganization } from '@/lib/organizations';
 
 async function getStudentId() {
   const sessionCookie = (await cookies()).get('session')?.value!;
@@ -11,7 +12,7 @@ async function getStudentId() {
 export default async function SpeakingPage() {
   const studentId = await getStudentId();
 
-  const [promptsSnap, attemptsSnap] = await Promise.all([
+  const [promptsSnap, attemptsSnap, organization] = await Promise.all([
     adminDb.collection('speakingPrompts').orderBy('cardNumber').select('cardNumber', 'topic').get(),
     adminDb
       .collection('attempts')
@@ -19,6 +20,7 @@ export default async function SpeakingPage() {
       .where('module', '==', 'speaking')
       .select('taskId', 'submittedAt', 'bandScore')
       .get(),
+    getStudentOrganization(studentId),
   ]);
 
   const stats: { [taskId: string]: { used: number; best: number | null } } = {};
@@ -37,5 +39,12 @@ export default async function SpeakingPage() {
     topic: d.get('topic') as string,
   }));
 
-  return <SpeakingBrowser prompts={prompts} stats={stats} />;
+  return (
+    <SpeakingBrowser
+      prompts={prompts}
+      stats={stats}
+      instituteLogoUrl={organization?.logoUrl}
+      instituteName={organization?.name}
+    />
+  );
 }

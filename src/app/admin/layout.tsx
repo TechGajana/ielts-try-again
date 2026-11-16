@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { ArrowUpRight, GraduationCap } from 'lucide-react';
+import Image from 'next/image';
+import { ArrowUpRight } from 'lucide-react';
 import AdminNav from '@/components/admin/admin-nav';
 import { getAdminContext } from '@/lib/admin-auth';
 
@@ -9,15 +10,21 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   if (!admin) redirect('/login');
 
   return (
-    <div className="min-h-svh bg-muted/30 text-foreground lg:grid lg:grid-cols-[15rem_minmax(0,1fr)]">
+    <div className="admin-theme min-h-svh bg-muted/30 text-foreground lg:grid lg:grid-cols-[15rem_minmax(0,1fr)]">
       <aside className="flex flex-col border-b bg-background lg:sticky lg:top-0 lg:h-svh lg:border-b-0 lg:border-r">
-        <div className="flex h-16 items-center gap-3 px-5">
-          <div className="flex size-9 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-            <GraduationCap className="size-5" aria-hidden />
-          </div>
-          <div className="leading-tight">
-            <p className="text-sm font-medium tracking-tight">IELTS Try Again</p>
-            <p className="text-xs text-muted-foreground">
+        <div className="border-b px-5 py-4">
+          <Link href="/admin" className="inline-flex rounded-md focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40">
+            <Image
+              src="/try-again-logo.png"
+              alt="Try Again — Yours IELTS Partner"
+              width={2172}
+              height={724}
+              className="h-auto w-40"
+            />
+          </Link>
+          <div className="mt-2">
+            <p className="text-xs font-semibold uppercase tracking-wider text-foreground">Admin dashboard</p>
+            <p className="mt-0.5 text-xs text-muted-foreground">
               {admin.role === 'PRIMARY_ADMIN' ? 'Primary admin' : 'Secondary admin'}
             </p>
           </div>

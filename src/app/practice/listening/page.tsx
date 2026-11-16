@@ -2,6 +2,7 @@ import { adminDb, adminAuth } from '@/lib/firebase-admin';
 import { cookies } from 'next/headers';
 import ListeningBrowser from './ListeningBrowser';
 import { redirect } from 'next/navigation';
+import { getStudentOrganization } from '@/lib/organizations';
 
 async function getStudentId() {
   const sessionCookie = (await cookies()).get('session')?.value;
@@ -13,7 +14,7 @@ async function getStudentId() {
 export default async function ListeningTypesPage() {
   const studentId = await getStudentId();
 
-  const [tasksSnap, attemptsSnap] = await Promise.all([
+  const [tasksSnap, attemptsSnap, organization] = await Promise.all([
     adminDb.collection('listeningTasks').select('questionType', 'status').get(),
     adminDb
       .collection('attempts')
@@ -21,6 +22,7 @@ export default async function ListeningTypesPage() {
       .where('module', '==', 'listening')
       .select('taskId', 'score')
       .get(),
+    getStudentOrganization(studentId),
   ]);
 
   // A track counts as completed once one of its attempts has been submitted and scored.
@@ -39,5 +41,11 @@ export default async function ListeningTypesPage() {
     if (completedTaskIds.has(doc.id)) progress[type].done += 1;
   }
 
-  return <ListeningBrowser progress={progress} />;
+  return (
+    <ListeningBrowser
+      progress={progress}
+      instituteLogoUrl={organization?.logoUrl}
+      instituteName={organization?.name}
+    />
+  );
 }

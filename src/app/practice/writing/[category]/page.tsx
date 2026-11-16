@@ -4,6 +4,7 @@ import { cookies } from 'next/headers';
 import { ArrowUpRight, ImageIcon } from 'lucide-react';
 import { adminDb, adminAuth } from '@/lib/firebase-admin';
 import { PracticeShell } from '@/components/practice/practice-shell';
+import { getStudentOrganization } from '@/lib/organizations';
 import { MAX_WRITING_ATTEMPTS, WRITING_PARTS, getCategoryBySlug } from '@/lib/writing-config';
 
 async function getStudentId() {
@@ -19,7 +20,7 @@ export default async function WritingCategoryPage({ params }: { params: Promise<
 
   const studentId = await getStudentId();
 
-  const [promptsSnap, attemptsSnap] = await Promise.all([
+  const [promptsSnap, attemptsSnap, organization] = await Promise.all([
     adminDb
       .collection('writingPrompts')
       .where('taskPart', '==', cat.part)
@@ -32,6 +33,7 @@ export default async function WritingCategoryPage({ params }: { params: Promise<
       .where('module', '==', 'writing')
       .select('taskId', 'bandScore')
       .get(),
+    getStudentOrganization(studentId),
   ]);
 
   const stats = new Map<string, { used: number; best: number | null }>();
@@ -47,7 +49,11 @@ export default async function WritingCategoryPage({ params }: { params: Promise<
   const cfg = WRITING_PARTS[cat.part];
 
   return (
-    <PracticeShell crumbs={[{ label: 'Writing', href: '/practice/writing' }, { label: cat.name }]}>
+    <PracticeShell
+      crumbs={[{ label: 'Writing', href: '/practice/writing' }, { label: cat.name }]}
+      instituteLogoUrl={organization?.logoUrl}
+      instituteName={organization?.name}
+    >
       <div className="max-w-2xl">
         <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{cat.name}</h1>
         <p className="mt-3 text-sm leading-relaxed text-muted-foreground sm:text-base">

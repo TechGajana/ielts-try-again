@@ -229,7 +229,7 @@ export default function ReadingAttemptClient({
   /* ───────── Loading ───────── */
   if (secondsLeft === null) {
     return (
-      <div className="min-h-svh bg-background text-foreground">
+      <div className="student-brand min-h-svh bg-background text-foreground">
         <TopBar questionType={questionType} title={task.title || `Task ${task.taskNumber}`} />
         <main className="mx-auto max-w-3xl px-6 py-10">
           <BackLink href="/practice/reading" label="Reading" />
@@ -285,7 +285,7 @@ export default function ReadingAttemptClient({
   /* ───────── Results ───────── */
   if (submitted) {
     return (
-      <div className="min-h-svh bg-background text-foreground">
+      <div className="student-brand min-h-svh bg-background text-foreground">
         <TopBar questionType={questionType} title={`Attempt ${submitted.attemptNumber} feedback`} />
 
         <main className="mx-auto max-w-3xl px-6 py-10">
@@ -332,7 +332,7 @@ export default function ReadingAttemptClient({
   const lowTime = secondsLeft <= 60;
 
   return (
-    <div className="min-h-svh bg-background text-foreground">
+    <div className="student-brand min-h-svh bg-background text-foreground">
       <TopBar questionType={questionType} title={task.title || `Task ${task.taskNumber}`}>
         <span className="hidden text-sm tabular-nums text-muted-foreground sm:block">
           {answeredCount} of {total} answered

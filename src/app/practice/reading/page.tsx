@@ -2,6 +2,7 @@ import { adminDb, adminAuth } from '@/lib/firebase-admin';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import ReadingBrowser from './ReadingBrowser';
+import { getStudentOrganization } from '@/lib/organizations';
 
 async function getStudentId() {
   const sessionCookie = (await cookies()).get('session')?.value;
@@ -13,7 +14,7 @@ async function getStudentId() {
 export default async function ReadingTypesPage() {
   const studentId = await getStudentId();
 
-  const [tasksSnap, attemptsSnap] = await Promise.all([
+  const [tasksSnap, attemptsSnap, organization] = await Promise.all([
     adminDb.collection('readingTasks').select('questionType', 'status').get(),
     adminDb
       .collection('attempts')
@@ -21,6 +22,7 @@ export default async function ReadingTypesPage() {
       .where('module', '==', 'reading')
       .select('taskId')
       .get(),
+    getStudentOrganization(studentId),
   ]);
 
   // Every task this student has attempted at least once
@@ -36,5 +38,11 @@ export default async function ReadingTypesPage() {
     if (attemptedTaskIds.has(doc.id)) progress[type].done += 1;
   }
 
-  return <ReadingBrowser progress={progress} />;
+  return (
+    <ReadingBrowser
+      progress={progress}
+      instituteLogoUrl={organization?.logoUrl}
+      instituteName={organization?.name}
+    />
+  );
 }

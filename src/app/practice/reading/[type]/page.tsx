@@ -5,6 +5,7 @@ import { getAttemptCounts } from '@/lib/attempts';
 import Link from 'next/link';
 import { ArrowUpRight, Lock } from 'lucide-react';
 import { PracticeShell } from '@/components/practice/practice-shell';
+import { getStudentOrganization } from '@/lib/organizations';
 
 const MAX_ATTEMPTS = 3;
 
@@ -41,11 +42,16 @@ export default async function ReadingTaskListPage({
       questions?: unknown[];
     }),
   })).filter((task) => task.status !== 'Draft');
-  const attemptCounts = await getAttemptCounts(studentId, 'reading', questionType);
+  const [attemptCounts, organization] = await Promise.all([
+    getAttemptCounts(studentId, 'reading', questionType),
+    getStudentOrganization(studentId),
+  ]);
 
   return (
     <PracticeShell
       crumbs={[{ label: 'Reading', href: '/practice/reading' }, { label: questionType }]}
+      instituteLogoUrl={organization?.logoUrl}
+      instituteName={organization?.name}
     >
       <div className="max-w-2xl">
         <h1 className="font-serif text-3xl tracking-tight text-balance sm:text-4xl">{questionType}</h1>

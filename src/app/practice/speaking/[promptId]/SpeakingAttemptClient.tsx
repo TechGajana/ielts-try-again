@@ -11,7 +11,6 @@ import {
   type SpeakingResult,
 } from '@/lib/speaking-config';
 import {
-  getSpeakingUploadTarget,
   startSpeakingAttempt,
   submitSpeakingAttempt,
 } from './actions';
@@ -132,22 +131,25 @@ export default function SpeakingAttemptClient({
     setPhase('uploading');
     try {
       const contentType = blob.type.split(';')[0] || 'audio/webm';
-      const { uploadUrl } = await getSpeakingUploadTarget(current.attemptId, contentType);
 
       let res: Response;
       try {
-        res = await fetch(uploadUrl, { method: 'PUT', headers: { 'Content-Type': contentType }, body: blob });
+        res = await fetch(
+          `/api/practice/speaking/${encodeURIComponent(current.attemptId)}/upload`,
+          { method: 'PUT', headers: { 'Content-Type': contentType }, body: blob },
+        );
       } catch (fetchErr) {
         console.error('Speaking upload network error:', fetchErr);
-        const origin = typeof window !== 'undefined' ? window.location.origin : 'unknown';
-        throw new Error(
-          `Could not reach the storage server from origin: ${origin}. This origin is likely missing from the R2 CORS policy. Add it exactly as shown, then try again.`,
-        );
+        throw new Error('Could not reach the recording upload service. Check your connection and try again.');
       }
 
       if (!res.ok) {
-        const body = await res.text().catch(() => '');
-        throw new Error(`Upload failed (${res.status})${body ? `: ${body.slice(0, 200)}` : ''}`);
+        const body: unknown = await res.json().catch(() => null);
+        const detail =
+          body && typeof body === 'object' && 'error' in body && typeof body.error === 'string'
+            ? body.error
+            : '';
+        throw new Error(`Upload failed (${res.status})${detail ? `: ${detail}` : ''}`);
       }
 
       const submitted = await submitSpeakingAttempt(current.attemptId, durationRef.current);
@@ -316,7 +318,7 @@ export default function SpeakingAttemptClient({
   /* ───────── Preparation ───────── */
   if (phase === 'prep' && active) {
     return (
-      <div className="min-h-svh bg-background text-foreground">
+      <div className="student-brand min-h-svh bg-background text-foreground">
         <TopBar subtitle={subtitle} title={`Attempt ${active.attemptNumber} of ${MAX_SPEAKING_ATTEMPTS}`}>
           <div
             role="timer"
@@ -374,7 +376,7 @@ export default function SpeakingAttemptClient({
   /* ───────── Recording ───────── */
   if (phase === 'recording' && active) {
     return (
-      <div className="min-h-svh bg-background text-foreground">
+      <div className="student-brand min-h-svh bg-background text-foreground">
         <TopBar subtitle={subtitle} title={`Attempt ${active.attemptNumber} of ${MAX_SPEAKING_ATTEMPTS}`}>
           <div
             role="timer"
@@ -440,7 +442,7 @@ export default function SpeakingAttemptClient({
   /* ───────── Uploading and evaluating ───────── */
   if (phase === 'uploading') {
     return (
-      <div className="flex min-h-svh flex-col items-center justify-center gap-4 bg-background px-6 text-center text-muted-foreground">
+      <div className="student-brand flex min-h-svh flex-col items-center justify-center gap-4 bg-background px-6 text-center text-muted-foreground">
         {uploadFailed ? (
           <>
             <CircleAlert className="size-6 text-destructive" aria-hidden />
@@ -465,7 +467,7 @@ export default function SpeakingAttemptClient({
   /* ───────── Result (just submitted) ───────── */
   if (phase === 'result' && result) {
     return (
-      <div className="min-h-svh bg-background text-foreground">
+      <div className="student-brand min-h-svh bg-background text-foreground">
         <TopBar subtitle={subtitle} title={`Attempt ${result.attemptNumber} feedback`} />
         <main className="mx-auto max-w-3xl px-6 py-10">
           <BackLink href="/practice/speaking" label="Speaking" />
@@ -506,7 +508,7 @@ export default function SpeakingAttemptClient({
 
   /* ───────── Intro and attempt history ───────── */
   return (
-    <div className="min-h-svh bg-background text-foreground">
+    <div className="student-brand min-h-svh bg-background text-foreground">
       <TopBar subtitle="Speaking Part 2" title={subtitle} />
       <main className="mx-auto max-w-3xl px-6 py-10">
         <BackLink href="/practice/speaking" label="Speaking" />

@@ -7,7 +7,7 @@ import type { RecordingWithUrl } from '@/lib/recordings';
 
 export default function RecordingsBrowser({ recordings }: { recordings: RecordingWithUrl[] }) {
   return (
-    <div className="min-h-svh bg-background text-foreground">
+    <div className="student-brand min-h-svh bg-background text-foreground">
       <div className="mx-auto max-w-5xl px-6 py-10">
         <BackLink href="/dashboard" label="Dashboard" />
 

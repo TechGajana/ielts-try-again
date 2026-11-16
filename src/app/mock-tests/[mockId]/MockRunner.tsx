@@ -382,14 +382,14 @@ export default function MockRunner({ mockId, initial }: { mockId: string; initia
   const saveLabel = saveState === 'saved' ? 'Saved' : saveState === 'saving' ? 'Saving…' : 'Offline, retrying';
 
   return (
-    <div className="min-h-svh bg-[#f6f7f4] text-foreground">
+    <div className="student-brand min-h-svh bg-background text-foreground">
       <audio ref={audioRef} onEnded={handleAudioEnded} preload="auto" className="hidden" />
 
       {/* ───────── Header ───────── */}
-      <header className="sticky top-0 z-20 border-b border-black/[0.06] bg-white/90 shadow-[0_1px_0_rgba(18,38,31,0.02)] backdrop-blur-xl">
+      <header className="sticky top-0 z-20 border-b border-black/[0.06] bg-white/90 shadow-[0_1px_0_rgba(14,34,50,0.04)] backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
-            <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#183b30] text-white shadow-sm">
+            <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#0e2232] text-white shadow-sm">
               <ClipboardCheck className="size-5" aria-hidden />
             </div>
             <p className="hidden truncate text-sm font-medium sm:block">Mock Test {state.mockNumber}</p>
@@ -402,7 +402,7 @@ export default function MockRunner({ mockId, initial }: { mockId: string; initia
                 aria-current={i === sectionIndex ? 'step' : undefined}
                 className={`rounded-full px-3 py-1 ${
                   i === sectionIndex
-                    ? 'bg-[#183b30] font-medium text-white'
+                    ? 'bg-primary font-medium text-primary-foreground'
                     : i < sectionIndex
                       ? 'bg-muted text-muted-foreground line-through'
                       : 'border text-muted-foreground'
@@ -516,7 +516,7 @@ export default function MockRunner({ mockId, initial }: { mockId: string; initia
               </section>
               <section
                 aria-label="Questions"
-                className="bg-[#fbfcfa] px-6 py-8 lg:h-[calc(100svh-7rem)] lg:overflow-y-auto lg:px-10"
+                className="bg-background px-6 py-8 lg:h-[calc(100svh-7rem)] lg:overflow-y-auto lg:px-10"
               >
                 <div className="mx-auto max-w-xl">
                   {part.instructions && (
@@ -569,7 +569,7 @@ export default function MockRunner({ mockId, initial }: { mockId: string; initia
                 </div>
               </section>
 
-              <section aria-label="Your answer" className="flex flex-col bg-[#fbfcfa] px-6 py-8 lg:h-[calc(100svh-7rem)] lg:px-10">
+              <section aria-label="Your answer" className="flex flex-col bg-background px-6 py-8 lg:h-[calc(100svh-7rem)] lg:px-10">
                 <label htmlFor="answer" className="sr-only">
                   Your answer for {key === 'task1' ? 'Task 1' : 'Task 2'}
                 </label>
@@ -582,7 +582,7 @@ export default function MockRunner({ mockId, initial }: { mockId: string; initia
                   onChange={(e) => setAnswer(key, e.target.value)}
                   placeholder="Start writing your answer here…"
                   spellCheck={false}
-                  className="min-h-96 w-full flex-1 resize-none rounded-2xl border border-black/[0.08] bg-white p-5 font-serif text-[1.0625rem] leading-8 shadow-[0_8px_24px_rgba(25,43,35,0.04)] outline-none transition-[box-shadow,border-color] placeholder:text-muted-foreground/50 focus-visible:border-[#68877a] focus-visible:ring-[3px] focus-visible:ring-[#68877a]/20"
+                  className="min-h-96 w-full flex-1 resize-none rounded-2xl border border-black/[0.08] bg-white p-5 font-serif text-[1.0625rem] leading-8 shadow-[0_8px_24px_rgba(14,34,50,0.04)] outline-none transition-[box-shadow,border-color] placeholder:text-muted-foreground/50 focus-visible:border-primary focus-visible:ring-[3px] focus-visible:ring-primary/20"
                 />
                 <p id="mock-answer-notice" className="mt-2 text-xs text-muted-foreground">
                   Pasting is disabled during this timed exam. Type your answer here.

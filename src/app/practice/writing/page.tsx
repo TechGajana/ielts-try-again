@@ -1,6 +1,7 @@
 import { adminDb, adminAuth } from '@/lib/firebase-admin';
 import { cookies } from 'next/headers';
 import WritingBrowser from './WritingBrowser';
+import { getStudentOrganization } from '@/lib/organizations';
 
 async function getStudentId() {
   const sessionCookie = (await cookies()).get('session')?.value!;
@@ -11,7 +12,7 @@ async function getStudentId() {
 export default async function WritingPage() {
   const studentId = await getStudentId();
 
-  const [promptsSnap, attemptsSnap] = await Promise.all([
+  const [promptsSnap, attemptsSnap, organization] = await Promise.all([
     adminDb.collection('writingPrompts').select('category').get(),
     adminDb
       .collection('attempts')
@@ -19,6 +20,7 @@ export default async function WritingPage() {
       .where('module', '==', 'writing')
       .select('taskId', 'submittedAt')
       .get(),
+    getStudentOrganization(studentId),
   ]);
 
   // A question counts as completed once any attempt on it has been submitted
@@ -34,5 +36,11 @@ export default async function WritingPage() {
     if (submittedIds.has(doc.id)) progress[category].done += 1;
   }
 
-  return <WritingBrowser progress={progress} />;
+  return (
+    <WritingBrowser
+      progress={progress}
+      instituteLogoUrl={organization?.logoUrl}
+      instituteName={organization?.name}
+    />
+  );
 }

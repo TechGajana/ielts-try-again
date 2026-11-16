@@ -1,8 +1,15 @@
+import { PutObjectCommand } from '@aws-sdk/client-s3';
 import { FieldValue, type DocumentSnapshot } from 'firebase-admin/firestore';
 import { adminDb } from './firebase-admin';
-import { getPlaybackUrl, getUploadUrl } from './r2-presign';
+import { r2 } from './r2';
+import { getPlaybackUrl } from './r2-presign';
 import { evaluateSpeaking, transcribeAudio } from './speaking-eval';
-import { MAX_SPEAKING_ATTEMPTS, MAX_SPEAK_SECONDS, type SpeakingResult } from './speaking-config';
+import {
+  MAX_SPEAKING_ATTEMPTS,
+  MAX_SPEAKING_RECORDING_BYTES,
+  MAX_SPEAK_SECONDS,
+  type SpeakingResult,
+} from './speaking-config';
 
 const attempts = () => adminDb.collection('attempts');
 
@@ -113,16 +120,31 @@ export async function startAttempt(studentId: string, promptId: string) {
   return { attemptId: ref.id, attemptNumber };
 }
 
-export async function createUploadTarget(studentId: string, attemptId: string, contentType: string) {
+export async function uploadSpeakingRecording(
+  studentId: string,
+  attemptId: string,
+  contentType: string,
+  body: Buffer,
+) {
   const { ref, snap } = await getOwnedAttempt(studentId, attemptId);
   if (snap.get('submittedAt')) throw new Error('This attempt has already been submitted.');
-  if (!contentType.startsWith('audio/')) throw new Error('Unsupported recording format.');
+  if (contentType !== 'audio/webm' && contentType !== 'audio/mp4') {
+    throw new Error('Unsupported recording format.');
+  }
+  if (!body.length) throw new Error('Recording is empty.');
+  if (body.length > MAX_SPEAKING_RECORDING_BYTES) throw new Error('Recording is too large.');
 
-  const ext = contentType.includes('mp4') ? 'mp4' : 'webm';
+  const ext = contentType === 'audio/mp4' ? 'mp4' : 'webm';
   const key = `speaking/${studentId}/${attemptId}.${ext}`;
-  const uploadUrl = await getUploadUrl(key, contentType);
+  await r2.send(
+    new PutObjectCommand({
+      Bucket: process.env.R2_BUCKET_NAME,
+      Key: key,
+      Body: body,
+      ContentType: contentType,
+    }),
+  );
   await ref.update({ audioKey: key, audioContentType: contentType });
-  return { uploadUrl };
 }
 
 export async function submitAttempt(studentId: string, attemptId: string, durationSeconds: number) {

@@ -87,12 +87,7 @@ export default async function AdminStudentsPage({
 
   return (
     <>
-      <PageHeader title="Students" description="Manage student profiles, batches, course access and fees." />
-
-      <div className="mb-7 flex flex-wrap gap-2">
-        <Button asChild variant="outline"><Link href="/admin/students/batches">Manage batches</Link></Button>
-        <Button asChild variant="outline"><Link href="/admin/students/payments">Payment history</Link></Button>
-      </div>
+      <PageHeader title="Students" description="Manage student profiles and course access." />
 
       <AddTaskPanel title="Add a student">
         <AddStudentForm

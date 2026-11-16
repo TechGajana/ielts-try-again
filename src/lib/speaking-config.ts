@@ -1,6 +1,7 @@
 export const MAX_SPEAKING_ATTEMPTS = 2;
 export const PREP_SECONDS = 60;
 export const MAX_SPEAK_SECONDS = 120;
+export const MAX_SPEAKING_RECORDING_BYTES = 10 * 1024 * 1024;
 export const TOTAL_CARDS = 50;
 
 export type Difficulty = 'easy' | 'medium' | 'hard';

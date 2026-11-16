@@ -316,7 +316,7 @@ export default function ListeningAttemptClient({
   /* ───────── Intro and attempt history ───────── */
   if (secondsLeft === null) {
     return (
-      <div className="min-h-svh bg-background text-foreground">
+      <div className="student-brand min-h-svh bg-background text-foreground">
         <TopBar questionType={`${questionType} · ${task.section}`} title={task.title || `Task ${task.taskNumber}`} />
         <main className="mx-auto max-w-3xl px-6 py-10">
           <BackLink href="/practice/listening" label="Listening" />
@@ -372,7 +372,7 @@ export default function ListeningAttemptClient({
   /* ───────── Results ───────── */
   if (submitted) {
     return (
-      <div className="min-h-svh bg-background text-foreground">
+      <div className="student-brand min-h-svh bg-background text-foreground">
         <TopBar questionType={`${questionType} · ${task.section}`} title={`Attempt ${submitted.attemptNumber} feedback`} />
 
         <main className="mx-auto max-w-3xl px-6 py-10">
@@ -416,7 +416,7 @@ export default function ListeningAttemptClient({
 
   if (!audioUrl) {
     return (
-      <div className="flex min-h-svh flex-col items-center justify-center gap-3 bg-background text-muted-foreground">
+      <div className="student-brand flex min-h-svh flex-col items-center justify-center gap-3 bg-background text-muted-foreground">
         <LoaderCircle className="size-6 animate-spin motion-reduce:animate-none" aria-hidden />
         <p className="text-sm">Preparing your audio…</p>
       </div>
@@ -431,7 +431,7 @@ export default function ListeningAttemptClient({
   const lowTime = secondsLeft <= 60;
 
   return (
-    <div className="min-h-svh bg-background text-foreground">
+    <div className="student-brand min-h-svh bg-background text-foreground">
       <TopBar questionType={`${questionType} · ${task.section}`} title={task.title || `Task ${task.taskNumber}`}>
         <span className="hidden text-sm tabular-nums text-muted-foreground sm:block">
           {answeredCount} of {total} answered

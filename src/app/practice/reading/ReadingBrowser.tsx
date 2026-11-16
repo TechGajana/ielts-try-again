@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { BookOpen, ChevronLeft, CircleCheck, GraduationCap, LayoutDashboard, Play, Search } from 'lucide-react';
+import { BookOpen, ChevronLeft, CircleCheck, LayoutDashboard, Play, Search } from 'lucide-react';
+import InstituteLogo from '@/components/practice/institute-logo';
 
 type Difficulty = 'Easy' | 'Medium' | 'Hard';
 type Progress = Record<string, { done: number; total: number }>;
@@ -100,7 +101,7 @@ function TypeRow({
       <span
         className={`flex size-10 shrink-0 items-center justify-center rounded-full border bg-background text-muted-foreground shadow-xs transition-colors ${
           available
-            ? 'group-hover:border-primary group-hover:bg-primary group-hover:text-primary-foreground'
+            ? 'group-hover:border-[#e3001b] group-hover:bg-[#e3001b] group-hover:text-white'
             : 'opacity-50'
         }`}
       >
@@ -123,7 +124,7 @@ function TypeRow({
     <li>
       <Link
         href={`/practice/reading/${encodeURIComponent(name)}`}
-        className="group flex items-center gap-4 px-5 py-4 transition-colors hover:bg-[#f4f7f4] focus-visible:bg-[#f4f7f4] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-ring/50"
+        className="group flex items-center gap-4 px-5 py-4 transition-colors hover:bg-slate-50 focus-visible:bg-slate-50 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-[#0f172a]/20"
       >
         {body}
       </Link>
@@ -131,7 +132,15 @@ function TypeRow({
   );
 }
 
-export default function ReadingBrowser({ progress }: { progress: Progress }) {
+export default function ReadingBrowser({
+  progress,
+  instituteLogoUrl,
+  instituteName,
+}: {
+  progress: Progress;
+  instituteLogoUrl?: string | null;
+  instituteName?: string | null;
+}) {
   const [query, setQuery] = useState('');
   const searchRef = useRef<HTMLInputElement>(null);
 
@@ -170,16 +179,13 @@ export default function ReadingBrowser({ progress }: { progress: Progress }) {
   })).filter((g) => g.types.length > 0);
 
   return (
-    <div className="min-h-svh bg-[#f6f7f4] text-foreground">
-      <header className="border-b border-black/[0.06] bg-white/85 shadow-[0_1px_0_rgba(18,38,31,0.02)] backdrop-blur-xl">
+    <div className="min-h-svh bg-slate-50 text-foreground">
+      <header className="border-b border-black/[0.06] bg-white/85 shadow-[0_1px_0_rgba(15,23,42,0.04)] backdrop-blur-xl">
         <div className="mx-auto flex h-[4.25rem] max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
           <Link href="/dashboard" className="flex items-center gap-2.5 rounded-md focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40">
-            <span className="flex size-9 items-center justify-center rounded-xl bg-[#183b30] text-white shadow-sm">
-              <GraduationCap className="size-5" aria-hidden />
-            </span>
-            <span className="text-sm font-semibold tracking-tight">IELTS <span className="text-[#68877a]">STUDIO</span></span>
+            <InstituteLogo logoUrl={instituteLogoUrl} instituteName={instituteName} />
           </Link>
-          <Link href="/dashboard" className="inline-flex h-9 items-center gap-2 rounded-lg border border-black/[0.08] bg-white px-3 text-xs font-medium text-[#35463f] shadow-sm transition-colors hover:bg-[#f5f8f5] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40">
+          <Link href="/dashboard" className="inline-flex h-9 items-center gap-2 rounded-lg border border-black/[0.08] bg-white px-3 text-xs font-medium text-slate-700 shadow-sm transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40">
             <LayoutDashboard className="size-3.5" aria-hidden />
             Workspace
           </Link>
@@ -190,7 +196,7 @@ export default function ReadingBrowser({ progress }: { progress: Progress }) {
         <aside className="lg:sticky lg:top-10 lg:self-start">
           <Link
             href="/dashboard"
-            className="inline-flex items-center gap-2 rounded-full border border-black/[0.07] bg-white py-1 pl-1 pr-3.5 text-sm text-[#52635a] shadow-sm transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40"
+            className="inline-flex items-center gap-2 rounded-full border border-black/[0.07] bg-white py-1 pl-1 pr-3.5 text-sm text-slate-600 shadow-sm transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40"
           >
             <span className="flex size-7 items-center justify-center rounded-full bg-background shadow-xs">
               <ChevronLeft className="size-4" aria-hidden />
@@ -198,12 +204,12 @@ export default function ReadingBrowser({ progress }: { progress: Progress }) {
             Dashboard
           </Link>
 
-          <div className="mt-8 flex size-12 items-center justify-center rounded-2xl bg-[#183b30] text-white shadow-[0_8px_18px_rgba(24,59,48,0.18)]">
+          <div className="mt-8 flex size-12 items-center justify-center rounded-2xl bg-[#0f172a] text-white shadow-[0_8px_18px_rgba(15,23,42,0.18)]">
             <BookOpen className="size-5" aria-hidden />
           </div>
 
-          <p className="mt-6 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#68877a]">Practice studio</p>
-          <h1 className="mt-2 font-serif text-4xl font-semibold leading-[1.1] tracking-tight sm:text-5xl">
+          <p className="mt-6 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#e3001b]">Practice studio</p>
+          <h1 className="mt-2 font-serif text-4xl font-semibold leading-[1.1] tracking-tight text-[#0f172a] sm:text-5xl">
             Reading
             <br />
             Module
@@ -213,13 +219,13 @@ export default function ReadingBrowser({ progress }: { progress: Progress }) {
             information to hit your target band score.
           </p>
 
-          <div className="mt-8 rounded-2xl border border-black/[0.07] bg-white p-5 text-card-foreground shadow-[0_8px_24px_rgba(25,43,35,0.05)]">
+          <div className="mt-8 rounded-2xl border border-black/[0.07] bg-white p-5 text-card-foreground shadow-[0_8px_24px_rgba(15,23,42,0.06)]">
             <div className="flex items-baseline justify-between">
               <h2 className="text-sm font-medium">Reading Mastery</h2>
-              <span className="text-2xl font-bold tabular-nums">{percent}%</span>
+              <span className="text-2xl font-bold tabular-nums text-[#0f172a]">{percent}%</span>
             </div>
             <div
-              className="mt-3 h-1.5 overflow-hidden rounded-full bg-muted"
+              className="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-100"
               role="progressbar"
               aria-valuenow={percent}
               aria-valuemin={0}
@@ -227,7 +233,7 @@ export default function ReadingBrowser({ progress }: { progress: Progress }) {
               aria-label="Reading mastery"
             >
               <div
-                className="h-full rounded-full bg-[#285442] transition-[width] duration-500"
+                className="h-full rounded-full bg-[#e3001b] transition-[width] duration-500"
                 style={{ width: `${percent}%` }}
               />
             </div>
@@ -238,7 +244,7 @@ export default function ReadingBrowser({ progress }: { progress: Progress }) {
             {target ? (
               <Link
                 href={`/practice/reading/${encodeURIComponent(target.name)}`}
-                className="mt-5 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#183b30] text-sm font-semibold text-white shadow-sm transition-[transform,background-color] hover:-translate-y-0.5 hover:bg-[#244d3d] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                className="mt-5 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#e3001b] text-sm font-semibold text-white shadow-sm transition-[transform,background-color] hover:-translate-y-0.5 hover:bg-[#c20017] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[#e3001b]/50"
               >
                 <Play className="size-3.5 fill-current" aria-hidden />
                 {ctaLabel}
@@ -270,7 +276,7 @@ export default function ReadingBrowser({ progress }: { progress: Progress }) {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={(e) => e.key === 'Escape' && setQuery('')}
-              className="h-12 w-full rounded-xl border border-black/[0.08] bg-white pl-11 pr-16 text-base shadow-[0_4px_14px_rgba(25,43,35,0.04)] outline-none transition-[box-shadow,border-color] placeholder:text-muted-foreground/70 focus-visible:border-[#68877a] focus-visible:ring-[3px] focus-visible:ring-[#68877a]/20 md:text-sm"
+              className="h-12 w-full rounded-xl border border-black/[0.08] bg-white pl-11 pr-16 text-base shadow-[0_4px_14px_rgba(15,23,42,0.03)] outline-none transition-[box-shadow,border-color] placeholder:text-muted-foreground/70 focus-visible:border-[#e3001b] focus-visible:ring-[3px] focus-visible:ring-[#e3001b]/20 md:text-sm"
             />
             <kbd className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 rounded-md border bg-background px-1.5 py-0.5 font-sans text-[11px] text-muted-foreground shadow-xs sm:block">
               ⌘ K
@@ -279,11 +285,11 @@ export default function ReadingBrowser({ progress }: { progress: Progress }) {
 
           <div aria-live="polite">
             {visibleGroups.length === 0 ? (
-              <div className="mt-8 rounded-2xl border border-dashed bg-muted/40 p-10 text-center">
-                <p className="font-medium">No question types match &ldquo;{query}&rdquo;</p>
+              <div className="mt-8 rounded-2xl border border-dashed bg-slate-50 p-10 text-center">
+                <p className="font-medium text-slate-700">No question types match &ldquo;{query}&rdquo;</p>
                 <button
                   onClick={() => setQuery('')}
-                  className="mt-4 inline-flex h-10 items-center rounded-lg border bg-background px-4 text-sm font-medium transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40"
+                  className="mt-4 inline-flex h-10 items-center rounded-lg border bg-white px-4 text-sm font-medium transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40"
                 >
                   Clear search
                 </button>
@@ -293,12 +299,12 @@ export default function ReadingBrowser({ progress }: { progress: Progress }) {
                 <section key={group.title} className="mt-8" aria-labelledby={`group-${group.title}`}>
                   <h2
                     id={`group-${group.title}`}
-                    className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+                    className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-500"
                   >
                     <BookOpen className="size-3.5" aria-hidden />
                     {group.title}
                   </h2>
-                  <ul className="divide-y divide-black/[0.05] overflow-hidden rounded-2xl border border-black/[0.07] bg-white text-card-foreground shadow-[0_8px_24px_rgba(25,43,35,0.04)]">
+                  <ul className="divide-y divide-black/[0.05] overflow-hidden rounded-2xl border border-black/[0.07] bg-white text-card-foreground shadow-[0_8px_24px_rgba(15,23,42,0.04)]">
                     {group.types.map((t) => (
                       <TypeRow
                         key={t.name}

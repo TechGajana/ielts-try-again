@@ -2,7 +2,8 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ChevronLeft, CircleCheck, GraduationCap, LayoutDashboard, Play, Search, type LucideIcon } from 'lucide-react';
+import { ChevronLeft, CircleCheck, LayoutDashboard, Play, Search, type LucideIcon } from 'lucide-react';
+import InstituteLogo from './institute-logo';
 
 export type Difficulty = 'Easy' | 'Medium' | 'Hard';
 export type ModuleGroup = { title: string; types: { name: string; difficulty?: Difficulty }[] };
@@ -20,6 +21,8 @@ type Props = {
   groups: ModuleGroup[];
   progress: Progress;
   slugs?: Record<string, string>;
+  instituteLogoUrl?: string | null;
+  instituteName?: string | null;
 };
 
 const BADGE: Record<Difficulty, string> = {
@@ -132,6 +135,8 @@ export default function ModuleBrowser({
   sectionIcon: SectionIcon,
   groups,
   progress,
+  instituteLogoUrl,
+  instituteName,
 }: Props) {
   const [query, setQuery] = useState('');
   const searchRef = useRef<HTMLInputElement>(null);
@@ -191,10 +196,7 @@ export default function ModuleBrowser({
       <header className="border-b border-black/[0.06] bg-white/85 shadow-[0_1px_0_rgba(18,38,31,0.02)] backdrop-blur-xl">
         <div className="mx-auto flex h-[4.25rem] max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
           <Link href="/dashboard" className="flex items-center gap-2.5 rounded-md focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40">
-            <span className="flex size-9 items-center justify-center rounded-xl bg-[#183b30] text-white shadow-sm">
-              <GraduationCap className="size-5" aria-hidden />
-            </span>
-            <span className="text-sm font-semibold tracking-tight">IELTS <span className="text-[#68877a]">STUDIO</span></span>
+            <InstituteLogo logoUrl={instituteLogoUrl} instituteName={instituteName} />
           </Link>
           <Link href="/dashboard" className="inline-flex h-9 items-center gap-2 rounded-lg border border-black/[0.08] bg-white px-3 text-xs font-medium text-[#35463f] shadow-sm transition-colors hover:bg-[#f5f8f5] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40">
             <LayoutDashboard className="size-3.5" aria-hidden />

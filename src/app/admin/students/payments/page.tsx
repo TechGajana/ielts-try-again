@@ -24,10 +24,15 @@ export default async function StudentPaymentsPage({
     <>
       <PageHeader title="Payment history" description="Review student fee payments and their references." />
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <Button asChild variant="outline"><Link href="/admin/students">Back to students</Link></Button>
-        <p className="text-sm text-muted-foreground">
-          {filtered.length} payment{filtered.length === 1 ? '' : 's'} · total {total.toFixed(2)}
-        </p>
+        <div className="rounded-xl border border-primary/20 bg-primary/5 px-4 py-3 shadow-sm">
+          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Filtered payments</p>
+          <p className="mt-1 font-semibold tabular-nums">
+            <span>{filtered.length} payment{filtered.length === 1 ? '' : 's'}</span>
+            <span className="mx-2 text-muted-foreground">·</span>
+            <span className="text-muted-foreground">Total</span>{' '}
+            <span className="text-lg font-bold text-primary">{total.toFixed(2)}</span>
+          </p>
+        </div>
       </div>
       <form method="get" action="/admin/students/payments" className="mb-5 flex gap-2">
         <input

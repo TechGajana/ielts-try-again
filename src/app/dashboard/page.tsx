@@ -5,16 +5,22 @@ import {
   ArrowUpRight,
   BookOpen,
   CalendarClock,
+  ChevronDown,
   ClipboardCheck,
   FileText,
   Headphones,
+  LogOut,
   Mic,
   PenLine,
+  Settings,
+  UserRound,
   Video,
   type LucideIcon,
 } from 'lucide-react';
 import { adminAuth, adminDb } from '@/lib/firebase-admin';
 import { getOrganization } from '@/lib/organizations';
+import StudentFooter from '@/components/student-footer';
+import { logoutStudent } from './actions';
 
 const MODULES: {
   name: string;
@@ -186,13 +192,39 @@ export default async function DashboardPage() {
           </div>
 
           <div className="flex items-center gap-3">
-            <span className="hidden text-sm font-medium text-slate-600 sm:block">{studentName}</span>
-            <div
-              className="flex size-9 items-center justify-center rounded-full bg-[#12233A] text-xs font-semibold text-white ring-2 ring-[#E0002B]/30"
-              aria-hidden
-            >
-              {initials}
-            </div>
+            <details className="group relative">
+              <summary
+                aria-label="Open profile menu"
+                className="flex cursor-pointer list-none items-center gap-2 rounded-full p-1 transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[#E0002B]/30 [&::-webkit-details-marker]:hidden"
+              >
+                <span className="hidden text-sm font-medium text-slate-600 sm:block">{studentName}</span>
+                <span
+                  className="flex size-9 items-center justify-center rounded-full bg-[#12233A] text-xs font-semibold text-white ring-2 ring-[#E0002B]/30"
+                  aria-hidden
+                >
+                  {initials}
+                </span>
+                <ChevronDown className="size-4 text-slate-500" aria-hidden />
+              </summary>
+              <div className="absolute right-0 top-full z-30 mt-2 w-60 rounded-xl border border-slate-200 bg-white p-2 text-[#12233A] shadow-lg">
+                <div className="border-b border-slate-100 px-3 py-2">
+                  <p className="truncate text-sm font-semibold">{studentName}</p>
+                  <p className="text-xs text-slate-500">Student account</p>
+                </div>
+              
+            
+                <div role="separator" className="my-1 h-px bg-slate-100" />
+                <form action={logoutStudent}>
+                  <button
+                    type="submit"
+                    className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium text-[#E0002B] transition-colors hover:bg-[#E0002B]/5 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[#E0002B]/30"
+                  >
+                    <LogOut className="size-4" aria-hidden />
+                    Log out
+                  </button>
+                </form>
+              </div>
+            </details>
           </div>
         </div>
       </header>
@@ -348,10 +380,7 @@ export default async function DashboardPage() {
         </section>
       </main>
 
-      {/* ───────── Footer ───────── */}
-      <footer className="border-t border-slate-200 py-6 text-center text-xs text-slate-500">
-        Powered by <span className="font-semibold text-[#E0002B]">Try Again</span> · Your IELTS partner
-      </footer>
+      <StudentFooter />
     </div>
   );
 }

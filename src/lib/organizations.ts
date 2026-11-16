@@ -34,6 +34,14 @@ export async function getOrganization(id: string): Promise<Organization | null> 
   };
 }
 
+export async function getStudentOrganization(studentId: string): Promise<Organization | null> {
+  const student = await adminDb.collection('students').doc(studentId).get();
+  const organizationId = student.get('organizationId');
+  return typeof organizationId === 'string' && organizationId
+    ? getOrganization(organizationId)
+    : null;
+}
+
 export async function getLogoUploadUrl(fileName: string, contentType: string) {
   await requirePrimaryAdmin();
   const key = `organizations/${Date.now()}-${fileName}`;

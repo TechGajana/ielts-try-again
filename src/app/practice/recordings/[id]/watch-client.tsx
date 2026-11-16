@@ -12,7 +12,7 @@ export default function WatchClient({
   currentStudentId: string;
 }) {
   return (
-    <div className="min-h-svh bg-background text-foreground">
+    <div className="student-brand min-h-svh bg-background text-foreground">
       <div className="mx-auto max-w-4xl px-6 py-10">
         <BackLink href="/practice/recordings" label="Recorded courses" />
 

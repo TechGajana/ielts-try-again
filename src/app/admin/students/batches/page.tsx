@@ -10,9 +10,7 @@ export default async function BatchesPage() {
   return (
     <>
       <PageHeader title="Batches" description="Create and manage course cohorts and their enrollment dates." />
-      <div className="mb-6">
-        <Button asChild variant="outline"><Link href="/admin/students">Back to students</Link></Button>
-      </div>
+      
       <AddTaskPanel title="Create a batch">
         <BatchForm />
       </AddTaskPanel>

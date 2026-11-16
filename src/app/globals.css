@@ -83,6 +83,35 @@
   --sidebar-ring: oklch(0.714 0.014 41.2);
 }
 
+.admin-theme,
+.student-brand {
+  --background: #f5f8fa;
+  --foreground: #0e2232;
+  --card: #ffffff;
+  --card-foreground: #0e2232;
+  --popover: #ffffff;
+  --popover-foreground: #0e2232;
+  --primary: #df0129;
+  --primary-foreground: #ffffff;
+  --secondary: #eaf0f4;
+  --secondary-foreground: #0e2232;
+  --muted: #edf2f5;
+  --muted-foreground: #566875;
+  --accent: #fce9ed;
+  --accent-foreground: #0e2232;
+  --border: #dce5ea;
+  --input: #dce5ea;
+  --ring: #df0129;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #0e2232;
+  --sidebar-primary: #df0129;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #fce9ed;
+  --sidebar-accent-foreground: #0e2232;
+  --sidebar-border: #dce5ea;
+  --sidebar-ring: #df0129;
+}
+
 .dark {
   --background: oklch(0.147 0.004 49.3);
   --foreground: oklch(0.986 0.002 67.8);

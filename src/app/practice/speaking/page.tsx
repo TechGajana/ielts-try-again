@@ -13,7 +13,7 @@ export default async function SpeakingPage() {
   const studentId = await getStudentId();
 
   const [promptsSnap, attemptsSnap, organization] = await Promise.all([
-    adminDb.collection('speakingPrompts').orderBy('cardNumber').select('cardNumber', 'topic').get(),
+    adminDb.collection('speakingPrompts').orderBy('cardNumber').select('cardNumber').get(),
     adminDb
       .collection('attempts')
       .where('studentId', '==', studentId)
@@ -36,7 +36,6 @@ export default async function SpeakingPage() {
   const prompts = promptsSnap.docs.map((d) => ({
     id: d.id,
     cardNumber: d.get('cardNumber') as number,
-    topic: d.get('topic') as string,
   }));
 
   return (

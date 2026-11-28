@@ -203,11 +203,26 @@ export default function ListeningAttemptClient({
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState('');
   const [lockedByTabSwitch, setLockedByTabSwitch] = useState(false);
+  const [lockedByCapture, setLockedByCapture] = useState(false);
   const [audioPhase, setAudioPhase] = useState<AudioPhase>('loading');
   const [transferSecondsLeft, setTransferSecondsLeft] = useState(TRANSFER_SECONDS);
 
   const audioRef = useRef<HTMLAudioElement>(null);
   const inFlight = useRef(false);
+
+  useEffect(() => {
+    if (!audioUrl || audioPhase !== 'ready') return;
+
+    const audio = audioRef.current;
+    if (!audio) return;
+
+    const playPromise = audio.play();
+    if (playPromise !== undefined) {
+      void playPromise.catch(() => {
+        // Browsers may require a direct click for the first media playback.
+      });
+    }
+  }, [audioUrl, audioPhase]);
 
   async function handleStart() {
     setStarting(true);
@@ -220,6 +235,7 @@ export default function ListeningAttemptClient({
       setAnswers({});
       setSubmitted(null);
       setLockedByTabSwitch(false);
+      setLockedByCapture(false);
       setTransferSecondsLeft(TRANSFER_SECONDS);
       const elapsed = (Date.now() - new Date(started.startTime).getTime()) / 1000;
       const remaining = Math.max(0, (task.timerMinutes ?? 8) * 60 - elapsed);
@@ -303,10 +319,26 @@ export default function ListeningAttemptClient({
     return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
   }, [submitted, secondsLeft, handleSubmit]);
 
+  useEffect(() => {
+    if (submitted || secondsLeft === null) return;
+
+    function handleCaptureAttempt() {
+      setLockedByTabSwitch(true);
+      setLockedByCapture(true);
+      void handleSubmit();
+    }
+
+    window.addEventListener('student-capture-attempt', handleCaptureAttempt);
+    window.addEventListener('student-tab-hidden', handleCaptureAttempt);
+    return () => {
+      window.removeEventListener('student-capture-attempt', handleCaptureAttempt);
+      window.removeEventListener('student-tab-hidden', handleCaptureAttempt);
+    };
+  }, [submitted, secondsLeft, handleSubmit]);
+
   function handlePlay() {
     if (audioPhase !== 'ready') return;
-    audioRef.current?.play();
-    setAudioPhase('playing');
+    void audioRef.current?.play();
   }
 
   function handleAudioEnded() {
@@ -385,7 +417,9 @@ export default function ListeningAttemptClient({
               role="alert"
               className="mt-6 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-800 dark:text-amber-400"
             >
-              This attempt was submitted automatically because you switched away from the tab.
+              {lockedByCapture
+                ? 'This attempt was submitted automatically because a screenshot or screen capture was attempted.'
+                : 'This attempt was submitted automatically because you switched away from the tab.'}
             </div>
           )}
 
@@ -397,6 +431,7 @@ export default function ListeningAttemptClient({
                 setAudioUrl(null);
                 setSecondsLeft(null);
                 setAudioPhase('loading');
+                setLockedByCapture(false);
               }}
               className={`${primaryButton} h-11 px-5`}
             >
@@ -471,7 +506,14 @@ export default function ListeningAttemptClient({
         {/* Audio control */}
         <div className="rounded-2xl border bg-card p-6 text-card-foreground shadow-sm">
           {/* Real <audio> element, always present so onEnded fires reliably. Controls hidden intentionally. */}
-          <audio ref={audioRef} src={audioUrl} onEnded={handleAudioEnded} preload="auto" className="hidden" />
+          <audio
+            ref={audioRef}
+            src={audioUrl}
+            onPlay={() => setAudioPhase('playing')}
+            onEnded={handleAudioEnded}
+            preload="auto"
+            className="hidden"
+          />
 
           {audioPhase === 'ready' && (
             <div className="flex flex-col items-center gap-4 py-4 text-center">

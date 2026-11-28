@@ -309,10 +309,6 @@ export default function WritingAttemptClient({
         <BackLink href={`/practice/writing/${categorySlug}`} label={prompt.category} />
 
         <section className="mt-6 rounded-2xl border bg-card p-6 text-card-foreground shadow-sm">
-          <PromptPanel prompt={prompt} />
-        </section>
-
-        <section className="mt-6 rounded-2xl border bg-card p-6 text-card-foreground shadow-sm">
           <h2 className="text-lg font-semibold tracking-tight">
             {attemptsLeft > 0 ? `Attempt ${attempts.length + 1} of ${MAX_WRITING_ATTEMPTS}` : 'No attempts left'}
           </h2>

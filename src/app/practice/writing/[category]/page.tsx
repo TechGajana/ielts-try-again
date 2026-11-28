@@ -81,7 +81,7 @@ export default async function WritingCategoryPage({ params }: { params: Promise<
                     {doc.get('questionNumber')}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="line-clamp-2 text-sm font-medium leading-snug">{doc.get('prompt')}</p>
+                    <p className="text-sm font-medium leading-snug">Question {doc.get('questionNumber')}</p>
                     <p className="mt-1 flex items-center gap-3 text-xs tabular-nums text-muted-foreground">
                       <span>
                         {s.used} of {MAX_WRITING_ATTEMPTS} attempts used

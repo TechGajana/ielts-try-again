@@ -168,3 +168,18 @@
   user-select: none;
   -webkit-user-select: none;
 }
+
+.student-protected,
+.student-protected body,
+.student-protected * {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.student-protected input,
+.student-protected textarea,
+.student-protected [contenteditable='true'] {
+  -webkit-user-select: text;
+  user-select: text;
+}

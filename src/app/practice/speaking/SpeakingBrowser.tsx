@@ -9,7 +9,6 @@ import { MAX_SPEAKING_ATTEMPTS } from '@/lib/speaking-config';
 interface CardItem {
   id: string;
   cardNumber: number;
-  topic: string;
 }
 interface Stat {
   used: number;
@@ -60,10 +59,7 @@ function CardRow({
         <ProgressRing done={used} total={total} />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-            <span className="text-base font-semibold leading-snug">{prompt.topic}</span>
-            <span className="rounded-full border border-black/[0.08] bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-600">
-              Card {prompt.cardNumber}
-            </span>
+            <span className="text-base font-semibold leading-snug">Cue card {prompt.cardNumber}</span>
           </div>
           <p className="mt-0.5 text-xs tabular-nums text-muted-foreground">
             {used > 0 ? `${used} / ${total} attempts used` : 'No attempts yet'}
@@ -116,7 +112,7 @@ export default function SpeakingBrowser({
   const ctaLabel = done === 0 ? 'Start Training' : done >= total ? 'Practice Again' : 'Resume Training';
 
   const q = query.trim().toLowerCase();
-  const visible = prompts.filter((p) => p.topic.toLowerCase().includes(q) || String(p.cardNumber) === q);
+  const visible = prompts.filter((p) => !q || String(p.cardNumber) === q);
 
   return (
     <div className="min-h-svh bg-slate-50 text-foreground">
@@ -211,8 +207,8 @@ export default function SpeakingBrowser({
             <input
               ref={searchRef}
               type="text"
-              aria-label="Search cue cards"
-              placeholder="Find a specific cue card…"
+              aria-label="Search cue cards by number"
+              placeholder="Find a cue card by number…"
               autoComplete="off"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -232,7 +228,7 @@ export default function SpeakingBrowser({
               </div>
             ) : visible.length === 0 ? (
               <div className="mt-8 rounded-2xl border border-dashed bg-slate-50 p-10 text-center">
-                <p className="font-medium text-slate-700">No cue cards match &ldquo;{query}&rdquo;</p>
+                <p className="font-medium text-slate-700">No cue card number matches &ldquo;{query}&rdquo;</p>
                 <button
                   onClick={() => setQuery('')}
                   className="mt-4 inline-flex h-10 items-center rounded-lg border bg-white px-4 text-sm font-medium transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40"

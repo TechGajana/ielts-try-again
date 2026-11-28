@@ -513,10 +513,6 @@ export default function SpeakingAttemptClient({
       <main className="mx-auto max-w-3xl px-6 py-10">
         <BackLink href="/practice/speaking" label="Speaking" />
 
-        <div className="mt-6">
-          <CueCard prompt={prompt} />
-        </div>
-
         <section className="mt-6 rounded-2xl border bg-card p-6 text-card-foreground shadow-sm">
           <h2 className="text-lg font-semibold tracking-tight">
             {attemptsLeft > 0 ? `Attempt ${attempts.length + 1} of ${MAX_SPEAKING_ATTEMPTS}` : 'No attempts left'}

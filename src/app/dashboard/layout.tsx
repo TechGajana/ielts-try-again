@@ -1,6 +1,7 @@
 import { cookies } from 'next/headers';
 import { adminAuth } from '@/lib/firebase-admin';
 import { redirect } from 'next/navigation';
+import StudentProtection from '@/components/student-protection';
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const sessionCookie = (await cookies()).get('session')?.value;
@@ -12,5 +13,10 @@ export default async function DashboardLayout({ children }: { children: React.Re
     redirect('/login');
   }
 
-  return <div>{children}</div>;
+  return (
+    <div>
+      <StudentProtection />
+      {children}
+    </div>
+  );
 }

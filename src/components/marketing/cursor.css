@@ -1,0 +1,158 @@
+@media (pointer: fine) and (hover: hover) {
+  .has-custom-cursor,
+  .has-custom-cursor * {
+    cursor: none !important;
+  }
+}
+
+.ta-cursor-dot,
+.ta-cursor-ring {
+  position: fixed;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  z-index: 9999;
+  will-change: transform, opacity;
+  transform: translate3d(-100px, -100px, 0);
+}
+
+.ta-cursor-dot {
+  width: 8px;
+  height: 8px;
+  margin-left: -4px;
+  margin-top: -4px;
+  border-radius: 9999px;
+  background-color: #e0002a;
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+}
+
+.ta-cursor-ring {
+  width: 38px;
+  height: 38px;
+  margin-left: -19px;
+  margin-top: -19px;
+  border-radius: 9999px;
+  border: 1.5px solid rgba(224, 0, 42, 0.55);
+  background-color: rgba(224, 0, 42, 0.04);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    width 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+    height 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+    margin 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.22s ease,
+    border-color 0.22s ease,
+    opacity 0.2s ease;
+}
+
+.ta-cursor-ring[data-state='link'] {
+  width: 24px;
+  height: 24px;
+  margin-left: -12px;
+  margin-top: -12px;
+  border-color: #e0002a;
+  background-color: rgba(224, 0, 42, 0.14);
+}
+
+.ta-cursor-ring[data-state='click'],
+.ta-cursor-ring[data-state='view'],
+.ta-cursor-ring[data-state='explore'],
+.ta-cursor-ring[data-state='drag'] {
+  width: 72px;
+  height: 72px;
+  margin-left: -36px;
+  margin-top: -36px;
+  border-color: #e0002a;
+  background-color: #e0002a;
+  box-shadow: 0 12px 30px -8px rgba(224, 0, 42, 0.55);
+}
+
+.ta-cursor-label {
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: #ffffff;
+  text-transform: uppercase;
+  opacity: 0;
+  transform: scale(0.8);
+  transition: opacity 0.18s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ta-cursor-ring[data-state='click'] .ta-cursor-label,
+.ta-cursor-ring[data-state='view'] .ta-cursor-label,
+.ta-cursor-ring[data-state='explore'] .ta-cursor-label,
+.ta-cursor-ring[data-state='drag'] .ta-cursor-label {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.ta-splash-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9998;
+  overflow: hidden;
+}
+
+.ta-splash-ring {
+  position: absolute;
+  border-radius: 9999px;
+  border: 1.5px solid #e0002a;
+  transform: translate(-50%, -50%) scale(0);
+  animation: taSplashRing 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.ta-splash-ring--outer {
+  border-color: rgba(224, 0, 42, 0.45);
+  animation-duration: 0.8s;
+  animation-delay: 0.05s;
+}
+
+.ta-splash-particle {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  border-radius: 9999px;
+  transform: translate(-50%, -50%);
+  animation: taSplashParticle 0.62s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes taSplashRing {
+  0% {
+    width: 10px;
+    height: 10px;
+    opacity: 0.9;
+    transform: translate(-50%, -50%) scale(0.3);
+  }
+  100% {
+    width: 84px;
+    height: 84px;
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.15);
+  }
+}
+
+@keyframes taSplashParticle {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, -50%) translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) translate3d(var(--tx), var(--ty), 0) scale(0.2);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ta-cursor-dot,
+  .ta-cursor-ring,
+  .ta-splash-layer {
+    display: none !important;
+  }
+  .has-custom-cursor,
+  .has-custom-cursor * {
+    cursor: auto !important;
+  }
+}

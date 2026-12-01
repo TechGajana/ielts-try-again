@@ -17,12 +17,32 @@ const NAV_ITEMS = [
 
 export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
+  const [navbarVisible, setNavbarVisible] = useState(true);
   const [activeId, setActiveId] = useState<string>('hero');
   const [mobileOpen, setMobileOpen] = useState(false);
   const prefersReduced = useReducedMotion();
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 24);
+    let lastScrollY = window.scrollY;
+    const onScroll = () => {
+      const currentScrollY = window.scrollY;
+      const scrollDelta = currentScrollY - lastScrollY;
+
+      setScrolled(currentScrollY > 24);
+      if (currentScrollY <= 24) {
+        setNavbarVisible(true);
+        lastScrollY = currentScrollY;
+        return;
+      }
+
+      if (scrollDelta > 5) {
+        setNavbarVisible(false);
+        lastScrollY = currentScrollY;
+      } else if (scrollDelta < -5) {
+        setNavbarVisible(true);
+        lastScrollY = currentScrollY;
+      }
+    };
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
@@ -56,8 +76,15 @@ export default function Navbar() {
     return () => window.removeEventListener('keydown', onKey);
   }, [mobileOpen]);
 
+  const isNavbarVisible = navbarVisible || mobileOpen;
+
   return (
-    <header className="fixed inset-x-0 top-0 z-50 px-3 pt-3 transition-all duration-300 sm:px-6 sm:pt-4">
+    <header
+      inert={!isNavbarVisible}
+      className={`fixed inset-x-0 top-0 z-50 px-3 pt-3 transition-transform duration-300 sm:px-6 sm:pt-4 ${
+        isNavbarVisible ? 'translate-y-0' : '-translate-y-full pointer-events-none'
+      }`}
+    >
       <div
         className={`mx-auto flex h-16 max-w-[1280px] items-center justify-between gap-4 rounded-full px-4 transition-all duration-300 sm:h-[68px] sm:px-6 ${
           scrolled

@@ -17,6 +17,7 @@ export default function EditStudentDialog({
   const [open, setOpen] = useState(false);
   const [usernameValue, setUsernameValue] = useState(username);
   const [emailValue, setEmailValue] = useState(email);
+  const [newPassword, setNewPassword] = useState('');
   const [error, setError] = useState('');
   const [pending, startTransition] = useTransition();
 
@@ -35,12 +36,18 @@ export default function EditStudentDialog({
 
   function handleSave() {
     setError('');
+    if (newPassword && newPassword.length < 8) {
+      setError('New password must be at least 8 characters.');
+      return;
+    }
     startTransition(async () => {
       try {
         const formData = new FormData();
         formData.set('username', usernameValue);
         formData.set('email', emailValue);
+        if (newPassword) formData.set('password', newPassword);
         await updateStudent(uid, formData);
+        setNewPassword('');
         setOpen(false);
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Could not save changes');
@@ -92,7 +99,26 @@ export default function EditStudentDialog({
             <p className="mt-1.5 text-xs text-muted-foreground">
               Changing this updates their login email too. The OTP will go to the new address next time.
             </p>
-          </div># end
+          </div>
+          <div>
+            <label htmlFor="edit-password" className="mb-1.5 block text-sm font-medium">
+              Set a new password
+            </label>
+            <input
+              id="edit-password"
+              type="password"
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              disabled={pending}
+              autoComplete="new-password"
+              minLength={8}
+              placeholder="Leave blank to keep the current password"
+              className={inputClass}
+            />
+            <p className="mt-1.5 text-xs text-muted-foreground">
+              Current passwords cannot be viewed. Enter a new password here only when you need to change it.
+            </p>
+          </div>
         </div>
 
         {error && (

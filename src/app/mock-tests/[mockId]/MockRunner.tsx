@@ -19,6 +19,7 @@ import ReadingPassage from '@/components/practice/reading-passage';
 import { advanceMockAction, audioMockAction, leaveMockAction, saveMockAction } from './actions';
 import ConfirmDialog from './ConfirmDialog';
 import QuestionField from './QuestionField';
+import MockSpeakingSection from './MockSpeakingSection';
 
 const fmt = (s: number) => `${Math.floor(s / 60)}:${(s % 60).toString().padStart(2, '0')}`;
 
@@ -190,13 +191,19 @@ export default function MockRunner({ mockId, initial }: { mockId: string; initia
   const [error, setError] = useState('');
   const [saveState, setSaveState] = useState<'saved' | 'saving' | 'offline'>('saved');
   const [audio, setAudio] = useState<AudioState>({ status: 'idle', part: -1, message: '' });
+  const [speakingSubmitting, setSpeakingSubmitting] = useState(false);
 
   const answersRef = useRef(initial.answers);
   const dirtyRef = useRef(false);
   const sectionRef = useRef(initial.section);
-  const offsetRef = useRef(initial.serverNow - Date.now());
+  const offsetRef = useRef(0);
+  const speakingSubmittingRef = useRef(false);
   const advancingRef = useRef(false);
   const audioRef = useRef<HTMLAudioElement>(null);
+
+  useEffect(() => {
+    offsetRef.current = initial.serverNow - Date.now();
+  }, [initial.serverNow]);
 
   const goResults = useCallback(() => {
     router.replace(`/mock-tests/${mockId}/results`);
@@ -209,10 +216,12 @@ export default function MockRunner({ mockId, initial }: { mockId: string; initia
     answersRef.current = next.answers;
     dirtyRef.current = false;
     advancingRef.current = false;
+    speakingSubmittingRef.current = false;
     setState(next);
     setAnswers(next.answers);
     setActivePart(0);
     setSaveState('saved');
+    setSpeakingSubmitting(false);
     setSecondsLeft(Math.max(0, Math.ceil((next.sectionEndsAt - next.serverNow) / 1000)));
   }, []);
 
@@ -223,6 +232,11 @@ export default function MockRunner({ mockId, initial }: { mockId: string; initia
     setAnswers(next);
     setSaveState('saving');
   }
+
+  const handleSpeakingSubmittingChange = useCallback((submitting: boolean) => {
+    speakingSubmittingRef.current = submitting;
+    setSpeakingSubmitting(submitting);
+  }, []);
 
   // Move to the next section (or submit, from Writing). Also used when the clock hits zero.
   const doAdvance = useCallback(async () => {
@@ -263,7 +277,7 @@ export default function MockRunner({ mockId, initial }: { mockId: string; initia
     const id = setInterval(() => {
       const left = Math.max(0, Math.ceil((state.sectionEndsAt - (Date.now() + offsetRef.current)) / 1000));
       setSecondsLeft(left);
-      if (left === 0 && !advancingRef.current) void doAdvance();
+      if (left === 0 && !advancingRef.current && !speakingSubmittingRef.current) void doAdvance();
     }, 500);
     return () => clearInterval(id);
   }, [state.sectionEndsAt, doAdvance]);
@@ -350,7 +364,7 @@ export default function MockRunner({ mockId, initial }: { mockId: string; initia
 
   const lowTime = secondsLeft <= 300;
   const sectionIndex = MOCK_SECTIONS.indexOf(state.section);
-  const isFinal = state.section === 'writing';
+  const isFinal = state.section === 'speaking';
 
   const answeredIn = (partIndex: number, questions: MockQuestion[]) =>
     questions.filter((q) => answers[`p${partIndex}_${q.id}`]?.trim()).length;
@@ -372,11 +386,13 @@ export default function MockRunner({ mockId, initial }: { mockId: string; initia
       label: p.title,
       badge: `${answeredIn(p.index, p.questions)}/${p.questions.length}`,
     }));
-  } else {
+  } else if (payload.section === 'writing') {
     tabs = [
       { label: 'Task 1', badge: `${countWords(answers.task1 ?? '')} words` },
       { label: 'Task 2', badge: `${countWords(answers.task2 ?? '')} words` },
     ];
+  } else {
+    tabs = [{ label: 'Speaking', badge: 'Part 2' }];
   }
 
   const saveLabel = saveState === 'saved' ? 'Saved' : saveState === 'saving' ? 'Saving…' : 'Offline, retrying';
@@ -430,12 +446,12 @@ export default function MockRunner({ mockId, initial }: { mockId: string; initia
               <Clock className="size-4" aria-hidden />
               {fmt(secondsLeft)}
             </div>
-            <button onClick={() => setDialog('advance')} disabled={busy} className={`${primaryButton} h-9 px-4`}>
+            <button onClick={() => setDialog('advance')} disabled={busy || speakingSubmitting} className={`${primaryButton} h-9 px-4`}>
               {isFinal ? 'Submit' : 'Finish section'}
             </button>
             <button
               onClick={() => setDialog('leave')}
-              disabled={busy}
+              disabled={busy || speakingSubmitting}
               className="hidden h-9 rounded-lg border px-3 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40 sm:block"
             >
               Exit
@@ -596,6 +612,17 @@ export default function MockRunner({ mockId, initial }: { mockId: string; initia
             </div>
           );
         })()}
+
+      {payload.section === 'speaking' && (
+        <MockSpeakingSection
+          mockId={mockId}
+          topic={payload.topic}
+          bullets={payload.bullets}
+          secondsLeft={secondsLeft}
+          onComplete={goResults}
+          onSubmittingChange={handleSpeakingSubmittingChange}
+        />
+      )}
 
       {/* ───────── Dialogs ───────── */}
       {dialog === 'advance' && (

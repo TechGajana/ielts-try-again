@@ -1,12 +1,14 @@
 'use client';
 
-import { useRef, useState } from 'react';
-import { Check, Copy, RefreshCw } from 'lucide-react';
+import { useState } from 'react';
+import { Check, Copy, ImageIcon, LoaderCircle, RefreshCw } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import { Field, inputClass } from '@/components/admin/ui';
 import SubmitButton from '@/components/admin/submit-button';
 import AccessPicker, { type AccessGroup } from './AccessPicker';
-import { createStudent } from './actions';
+import { createStudent, getPaymentProofUploadUrl } from './actions';
 import type { Batch } from '@/lib/student-management';
+import { ENROLLMENT_PLANS, type EnrollmentPlanId } from '@/lib/enrollment-plans';
 
 function randomPassword() {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
@@ -22,11 +24,19 @@ export default function AddStudentForm({
   accessGroups: AccessGroup[];
   batches: Batch[];
 }) {
+  const router = useRouter();
   const [password, setPassword] = useState('');
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState('');
+  const [uploadError, setUploadError] = useState('');
+  const [paymentProofKey, setPaymentProofKey] = useState('');
+  const [paymentProofName, setPaymentProofName] = useState('');
+  const [uploadingProof, setUploadingProof] = useState(false);
+  const [enrollmentPlan, setEnrollmentPlan] = useState<EnrollmentPlanId>('workbook');
+  const [initialPayment, setInitialPayment] = useState('0');
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  const formRef = useRef<HTMLFormElement>(null);
+
+  const plan = ENROLLMENT_PLANS[enrollmentPlan];
 
   function toggle(id: string) {
     setSelected((prev) => {
@@ -37,13 +47,46 @@ export default function AddStudentForm({
     });
   }
 
+  async function handlePaymentProofChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
+      setUploadError('Upload a PNG, JPG or WEBP screenshot.');
+      e.target.value = '';
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setUploadError('The screenshot must be 5 MB or smaller.');
+      e.target.value = '';
+      return;
+    }
+
+    setUploadingProof(true);
+    setUploadError('');
+    setPaymentProofKey('');
+    setPaymentProofName(file.name);
+    try {
+      const { uploadUrl, key } = await getPaymentProofUploadUrl(file.name, file.type);
+      const response = await fetch(uploadUrl, {
+        method: 'PUT',
+        headers: { 'Content-Type': file.type },
+        body: file,
+      });
+      if (!response.ok) throw new Error(`Upload failed (${response.status}).`);
+      setPaymentProofKey(key);
+    } catch (cause) {
+      setUploadError(cause instanceof Error ? cause.message : 'Could not upload the screenshot.');
+    } finally {
+      setUploadingProof(false);
+    }
+  }
+
   async function handleAction(formData: FormData) {
     setError('');
     try {
-      await createStudent(formData);
-      formRef.current?.reset();
-      setPassword('');
-      setSelected(new Set());
+      const { uid } = await createStudent(formData);
+      router.push(`/admin/students/${encodeURIComponent(uid)}/invoice?autoprint=1`);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not create student');
     }
@@ -57,7 +100,7 @@ export default function AddStudentForm({
   }
 
   return (
-    <form ref={formRef} action={handleAction} className="space-y-5">
+    <form action={handleAction} className="space-y-5">
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="First name" htmlFor="firstName">
           <input id="firstName" name="firstName" required autoComplete="given-name" className={inputClass} />
@@ -89,17 +132,107 @@ export default function AddStudentForm({
             ))}
           </select>
         </Field>
-        <Field label="Current band" htmlFor="currentBand">
-          <input id="currentBand" name="currentBand" inputMode="decimal" className={inputClass} />
-        </Field>
-        <Field label="Target band" htmlFor="targetBand">
-          <input id="targetBand" name="targetBand" inputMode="decimal" className={inputClass} />
-        </Field>
         <Field label="Enrollment date" htmlFor="enrollmentDate">
           <input id="enrollmentDate" name="enrollmentDate" type="date" className={inputClass} />
         </Field>
+        <Field label="Enrollment plan" htmlFor="enrollmentPlan">
+          <select
+            id="enrollmentPlan"
+            name="enrollmentPlan"
+            value={enrollmentPlan}
+            onChange={(e) => {
+              const nextPlan = e.target.value as EnrollmentPlanId;
+              setEnrollmentPlan(nextPlan);
+              setInitialPayment((current) =>
+                String(Math.min(Number(current) || 0, ENROLLMENT_PLANS[nextPlan].price)),
+              );
+            }}
+            className={inputClass}
+          >
+            {Object.entries(ENROLLMENT_PLANS).map(([id, option]) => (
+              <option key={id} value={id}>
+                {option.label} — ₹{option.price.toLocaleString('en-IN')} / {option.accessDuration}
+              </option>
+            ))}
+          </select>
+        </Field>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Total fees" htmlFor="totalFees">
-          <input id="totalFees" name="totalFees" type="number" min="0" step="0.01" defaultValue="0" className={inputClass} />
+          <input
+            id="totalFees"
+            type="text"
+            readOnly
+            value={`₹${plan.price.toLocaleString('en-IN')}`}
+            className={`${inputClass} bg-muted`}
+          />
+        </Field>
+        <input type="hidden" name="totalFees" value={plan.price} />
+        <Field label="Fees paid" htmlFor="initialPayment" hint="Enter the amount received so far.">
+          <input
+            id="initialPayment"
+            name="initialPayment"
+            type="number"
+            min="0"
+            max={plan.price}
+            step="0.01"
+            value={initialPayment}
+            onChange={(e) => setInitialPayment(e.target.value)}
+            className={inputClass}
+          />
+        </Field>
+      </div>
+
+      <input type="hidden" name="paymentProofKey" value={paymentProofKey} />
+      <div>
+        <Field label="Payment screenshot" htmlFor="payment-proof" hint="PNG, JPG or WEBP · maximum 5 MB">
+          <label
+            htmlFor="payment-proof"
+            className="flex cursor-pointer items-center gap-3 rounded-lg border border-dashed p-4 transition-colors hover:bg-muted/50 has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/40"
+          >
+            {uploadingProof ? (
+              <LoaderCircle className="size-5 animate-spin motion-reduce:animate-none" aria-hidden />
+            ) : (
+              <ImageIcon className="size-5" aria-hidden />
+            )}
+            <span className="min-w-0">
+              <span className="block truncate text-sm font-medium">
+                {uploadingProof ? 'Uploading screenshot…' : paymentProofKey ? paymentProofName : 'Choose payment screenshot'}
+              </span>
+              <span className="block text-xs text-muted-foreground">
+                {paymentProofKey ? 'Uploaded successfully' : 'A screenshot is required when fees paid is greater than 0.'}
+              </span>
+            </span>
+            <input
+              id="payment-proof"
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              onChange={handlePaymentProofChange}
+              disabled={uploadingProof}
+              className="sr-only"
+            />
+          </label>
+        </Field>
+        {uploadError && <p role="alert" className="mt-2 text-sm text-destructive">{uploadError}</p>}
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Payment method" htmlFor="initialPaymentMethod">
+          <select id="initialPaymentMethod" name="initialPaymentMethod" defaultValue="Online" className={inputClass}>
+            {['Cash', 'Bank transfer', 'Card', 'Online', 'Other'].map((method) => (
+              <option key={method} value={method}>{method}</option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Payment date" htmlFor="initialPaymentDate">
+          <input
+            id="initialPaymentDate"
+            name="initialPaymentDate"
+            type="date"
+            defaultValue={new Date().toISOString().slice(0, 10)}
+            className={inputClass}
+          />
         </Field>
       </div>
 
@@ -167,7 +300,9 @@ export default function AddStudentForm({
       )}
 
       <div className="flex justify-end border-t pt-5">
-        <SubmitButton pendingLabel="Creating…">Create student</SubmitButton>
+        <SubmitButton pendingLabel="Creating…" disabled={uploadingProof || (Number(initialPayment) > 0 && !paymentProofKey)}>
+          Create student
+        </SubmitButton>
       </div>
     </form>
   );

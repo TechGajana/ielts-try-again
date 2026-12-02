@@ -34,7 +34,10 @@ function ClassCard({ c, past }: { c: LiveClass; past?: boolean }) {
 
 export default async function LiveClassesPage() {
   const access = await getSessionStudentAccess();
-  const classes = await listLiveClassesForStudent(access?.allowedIds ?? []);
+  const classes = await listLiveClassesForStudent(access?.allowedIds ?? [], {
+    batchId: access?.batchId ?? '',
+    organizationId: access?.organizationId ?? '',
+  });
 
   // A class counts as upcoming until 3 hours after it starts
   const cutoff = Date.now() - 3 * 60 * 60 * 1000;

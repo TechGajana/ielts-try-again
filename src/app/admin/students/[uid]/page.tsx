@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { AddTaskPanel, PageHeader } from '@/components/admin/ui';
 import { Button } from '@/components/ui/button';
 import { getStudentProfile, listBatches } from '@/lib/student-management';
+import { getEnrollmentPlan } from '@/lib/enrollment-plans';
 import EditStudentDialog from '../EditStudentDialog';
 import { EditPaymentForm, RecordPaymentForm, StudentProfileForm } from '../ManagementForms';
 
@@ -12,21 +13,22 @@ export default async function StudentProfilePage({ params }: { params: Promise<{
   if (!student) notFound();
 
   const summary = [
-    ['Total fees', student.totalFees.toFixed(2)],
-    ['Paid', student.paidFees.toFixed(2)],
-    ['Pending', student.pendingFees.toFixed(2)],
+    ['Total fees', `₹${student.totalFees.toLocaleString('en-IN')}`],
+    ['Paid', `₹${student.paidFees.toLocaleString('en-IN')}`],
     ['Fee status', student.feeStatus],
   ];
+  const enrollmentPlan = getEnrollmentPlan(student.enrollmentPlanId);
 
   return (
     <>
       <PageHeader title={student.fullName} description={`${student.studentId} · ${student.email}`} />
       <div className="mb-6 flex flex-wrap gap-2">
         <Button asChild variant="outline"><Link href="/admin/students">Back to students</Link></Button>
+        <Button asChild variant="outline"><Link href={`/admin/students/${student.uid}/invoice`}>Download invoice</Link></Button>
         <EditStudentDialog uid={student.uid} username={student.username} email={student.email} />
       </div>
 
-      <div className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {summary.map(([label, value]) => (
           <div key={label} className="rounded-xl border bg-card p-4 shadow-sm">
             <p className="text-sm text-muted-foreground">{label}</p>
@@ -40,6 +42,7 @@ export default async function StudentProfilePage({ params }: { params: Promise<{
           <div><p className="text-muted-foreground">Username</p><p className="mt-1 font-medium">{student.username}</p></div>
           <div><p className="text-muted-foreground">Phone</p><p className="mt-1 font-medium">{student.phone || '—'}</p></div>
           <div><p className="text-muted-foreground">Course</p><p className="mt-1 font-medium">{student.course || '—'}</p></div>
+          <div><p className="text-muted-foreground">Enrollment plan</p><p className="mt-1 font-medium">{enrollmentPlan?.label || '—'}</p></div>
           <div><p className="text-muted-foreground">Batch</p><p className="mt-1 font-medium">{student.batchName || 'No batch'}</p></div>
           <div><p className="text-muted-foreground">Current band</p><p className="mt-1 font-medium">{student.currentBand || '—'}</p></div>
           <div><p className="text-muted-foreground">Target band</p><p className="mt-1 font-medium">{student.targetBand || '—'}</p></div>
@@ -71,6 +74,7 @@ export default async function StudentProfilePage({ params }: { params: Promise<{
                   <th scope="col" className="px-5 py-3 font-medium">Amount</th>
                   <th scope="col" className="px-5 py-3 font-medium">Method</th>
                   <th scope="col" className="px-5 py-3 font-medium">Reference / note</th>
+                  <th scope="col" className="px-5 py-3 font-medium">Payment screenshot</th>
                   <th scope="col" className="px-5 py-3 font-medium">Recorded by</th>
                 </tr>
               </thead>
@@ -80,12 +84,21 @@ export default async function StudentProfilePage({ params }: { params: Promise<{
                     <td className="px-5 py-3.5 whitespace-nowrap text-muted-foreground">
                       {payment.paidAt ? new Date(payment.paidAt).toLocaleDateString() : '—'}
                     </td>
-                    <td className="px-5 py-3.5 font-medium tabular-nums">{payment.amount.toFixed(2)}</td>
+                    <td className="px-5 py-3.5 font-medium tabular-nums">₹{payment.amount.toLocaleString('en-IN')}</td>
                     <td className="px-5 py-3.5">{payment.method}</td>
                     <td className="px-5 py-3.5">
                       <p>{payment.reference || '—'}</p>
                       {payment.note && <p className="max-w-xs truncate text-xs text-muted-foreground">{payment.note}</p>}
                       <EditPaymentForm uid={student.uid} payment={payment} />
+                    </td>
+                    <td className="px-5 py-3.5">
+                      {payment.proofUrl ? (
+                        <a href={payment.proofUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 hover:underline">
+                          {/* eslint-disable-next-line @next/next/no-img-element -- signed R2 URL */}
+                          <img src={payment.proofUrl} alt="Payment screenshot" className="size-12 rounded-md border object-cover" />
+                          View
+                        </a>
+                      ) : '—'}
                     </td>
                     <td className="px-5 py-3.5 text-muted-foreground">{payment.recordedBy || '—'}</td>
                   </tr>

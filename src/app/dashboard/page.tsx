@@ -238,29 +238,6 @@ export default async function DashboardPage() {
             className="pointer-events-none absolute -right-24 -top-32 size-[28rem] rounded-full bg-[#E0002B]/25 blur-3xl"
           />
 
-          {/* Flight-path trail, echoing the logo */}
-          <svg
-            aria-hidden
-            viewBox="0 0 800 300"
-            preserveAspectRatio="none"
-            className="pointer-events-none absolute inset-0 size-full"
-          >
-            <defs>
-              <linearGradient id="dash-trail" x1="0" y1="1" x2="1" y2="0">
-                <stop offset="0" stopColor="#E0002B" stopOpacity="0" />
-                <stop offset="1" stopColor="#E0002B" stopOpacity="0.85" />
-              </linearGradient>
-            </defs>
-            <path
-              d="M-20 290 C 220 250, 480 120, 820 20"
-              fill="none"
-              stroke="url(#dash-trail)"
-              strokeWidth="3"
-              strokeLinecap="round"
-              vectorEffect="non-scaling-stroke"
-            />
-          </svg>
-
           <div className="relative flex flex-col gap-10 md:flex-row md:items-end md:justify-between">
             <div className="max-w-md">
               <p className="mb-4 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-white/70">

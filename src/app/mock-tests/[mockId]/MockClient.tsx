@@ -39,12 +39,12 @@ export default function MockClient({
   if (load.kind !== 'not_started') return null;
 
   const rules = [
-    `Listening (${SECTION_MINUTES.listening} minutes), then Reading (${SECTION_MINUTES.reading} minutes), then Writing (${SECTION_MINUTES.writing} minutes). Task 1 should take about 20 minutes and Task 2 about 40.`,
+    `Listening (${SECTION_MINUTES.listening} minutes), then Reading (${SECTION_MINUTES.reading} minutes), Writing (${SECTION_MINUTES.writing} minutes), and Speaking (${SECTION_MINUTES.speaking} minutes). Speaking includes 1 minute to prepare and up to 2 minutes to speak.`,
     'You can attempt this mock test only once. The clock cannot be paused.',
     'Each listening recording plays once, automatically. It cannot be paused or replayed.',
     'Once you move to the next section, you cannot go back.',
     'If you leave the test, it closes and cannot be restarted. Your saved answers are kept and marked.',
-    'Your answers are saved automatically every few seconds. Speaking is not part of the mock test.',
+    'Your answers are saved automatically every few seconds.',
   ];
 
   return (

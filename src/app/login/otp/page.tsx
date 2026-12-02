@@ -60,29 +60,6 @@ export default function OtpPage() {
           className="pointer-events-none absolute -right-32 -top-32 size-[28rem] rounded-full bg-[#E0002B]/20 blur-3xl"
         />
 
-        {/* Flight-path trail, echoing the logo */}
-        <svg
-          aria-hidden
-          viewBox="0 0 600 800"
-          preserveAspectRatio="none"
-          className="pointer-events-none absolute inset-0 size-full"
-        >
-          <defs>
-            <linearGradient id="trail" x1="0" y1="1" x2="1" y2="0">
-              <stop offset="0" stopColor="#E0002B" stopOpacity="0" />
-              <stop offset="1" stopColor="#E0002B" stopOpacity="0.9" />
-            </linearGradient>
-          </defs>
-          <path
-            d="M-20 780 C 180 640, 360 360, 640 120"
-            fill="none"
-            stroke="url(#trail)"
-            strokeWidth="3"
-            strokeLinecap="round"
-            vectorEffect="non-scaling-stroke"
-          />
-        </svg>
-
         {/* Logo on a white card so it keeps its original colors */}
         <div className="relative w-fit rounded-2xl bg-white p-5 shadow-lg">
           <Logo className="w-56" />

@@ -1,8 +1,9 @@
 import type { Evaluation } from './writing-config';
+import type { SpeakingEvaluation } from './speaking-config';
 
-export type MockSection = 'listening' | 'reading' | 'writing';
+export type MockSection = 'listening' | 'reading' | 'writing' | 'speaking';
 
-export const MOCK_SECTIONS: MockSection[] = ['listening', 'reading', 'writing'];
+export const MOCK_SECTIONS: MockSection[] = ['listening', 'reading', 'writing', 'speaking'];
 export const TOTAL_MOCKS = 5;
 export const MAX_LISTENING_PARTS = 4;
 export const MAX_READING_PARTS = 3;
@@ -11,19 +12,30 @@ export const MAX_READING_PARTS = 3;
 export const RESUME_GRACE_SECONDS = 60;
 export const AUTOSAVE_SECONDS = 6;
 
-export const SECTION_MINUTES: { listening: number; reading: number; writing: number } = {
+export const SECTION_MINUTES: Record<MockSection, number> = {
   listening: 30,
   reading: 60,
   writing: 60,
+  speaking: 4,
 };
 
-export const SECTION_LABELS: { listening: string; reading: string; writing: string } = {
+export const SECTION_LABELS: Record<MockSection, string> = {
   listening: 'Listening',
   reading: 'Reading',
   writing: 'Writing',
+  speaking: 'Speaking',
 };
 
 export const WRITING_SUGGESTED_MINUTES: { task1: number; task2: number } = { task1: 20, task2: 40 };
+export const MOCK_SPEAKING_CUE = {
+  topic: 'Describe a skill you would like to learn.',
+  bullets: [
+    'what the skill is',
+    'where or how you would learn it',
+    'why you want to learn it',
+    'how it could help you in the future',
+  ],
+};
 
 // [minimum raw score out of 40, band]
 const LISTENING_TABLE: [number, number][] = [
@@ -88,7 +100,8 @@ export type SectionPayload =
       section: 'writing';
       task1: { prompt: string; imageUrl: string | null };
       task2: { prompt: string };
-    };
+    }
+  | { section: 'speaking'; topic: string; bullets: string[]; prepSeconds: number };
 
 export interface RunnerState {
   title: string;
@@ -148,4 +161,12 @@ export interface MockResultView {
   listening: ObjectiveResult;
   reading: ObjectiveResult;
   writing: { task1: WritingTaskResult; task2: WritingTaskResult; band: number | null };
+  speaking: {
+    status: 'not_submitted' | 'done' | 'failed';
+    topic: string;
+    transcript: string;
+    durationSeconds: number;
+    evaluation: SpeakingEvaluation | null;
+    audioUrl: string | null;
+  };
 }

@@ -10,6 +10,8 @@ export async function createLiveClassAction(formData: FormData) {
     meetingUrl: String(formData.get('meetingUrl') ?? ''),
     details: String(formData.get('details') ?? ''),
     scheduledAt: Number(formData.get('scheduledAt')),
+    batchId: String(formData.get('batchId') ?? ''),
+    organizationId: String(formData.get('organizationId') ?? ''),
   });
   revalidatePath('/admin/content/live-classes');
   revalidatePath('/admin/students');

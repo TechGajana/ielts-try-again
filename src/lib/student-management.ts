@@ -3,6 +3,7 @@ import 'server-only';
 import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { adminDb } from './firebase-admin';
 import { requirePrimaryAdmin, type AdminContext } from './admin-auth';
+import { getPlaybackUrl } from './r2-presign';
 
 export type Batch = {
   id: string;
@@ -24,6 +25,7 @@ export type Payment = {
   note: string;
   paidAt: number | null;
   recordedBy: string;
+  proofUrl?: string | null;
 };
 
 export type StudentProfile = {
@@ -36,11 +38,14 @@ export type StudentProfile = {
   email: string;
   phone: string;
   course: string;
+  enrollmentPlanId: string;
   currentBand: string;
   targetBand: string;
   enrollmentDate: string;
   batchId: string;
   batchName: string;
+  organizationName: string;
+  organizationLogoUrl: string | null;
   status: 'Active' | 'Completed' | 'Dropped';
   accountStatus: string;
   totalFees: number;
@@ -182,11 +187,12 @@ export async function getStudentProfile(uid: string): Promise<StudentProfile | n
   if (!studentSnapshot.exists) return null;
 
   const data = studentSnapshot.data()!;
-  const [batchSnapshot, paymentsSnapshot] = await Promise.all([
+  const [batchSnapshot, paymentsSnapshot, organizationSnapshot] = await Promise.all([
     data.batchId ? adminDb.collection('batches').doc(String(data.batchId)).get() : Promise.resolve(null),
     studentRef.collection('payments').orderBy('paidAt', 'desc').get(),
+    data.organizationId ? adminDb.collection('organizations').doc(String(data.organizationId)).get() : Promise.resolve(null),
   ]);
-  const payments = paymentsSnapshot.docs.map((doc) => {
+  const payments = await Promise.all(paymentsSnapshot.docs.map(async (doc) => {
     const payment = doc.data();
     return {
       id: doc.id,
@@ -196,8 +202,10 @@ export async function getStudentProfile(uid: string): Promise<StudentProfile | n
       note: String(payment.note ?? ''),
       paidAt: payment.paidAt?.toDate ? payment.paidAt.toDate().getTime() : null,
       recordedBy: String(payment.recordedBy ?? ''),
+      proofUrl: payment.paymentProofKey ? await getPlaybackUrl(String(payment.paymentProofKey)) : null,
     };
-  });
+  }));
+  const logoKey = organizationSnapshot?.get('logoKey') as string | undefined;
   const totalFees = money(data.totalFees);
   const paidFees = money(data.paidFees);
 
@@ -211,6 +219,7 @@ export async function getStudentProfile(uid: string): Promise<StudentProfile | n
     email: String(data.email ?? ''),
     phone: String(data.phone ?? ''),
     course: String(data.course ?? ''),
+    enrollmentPlanId: String(data.enrollmentPlanId ?? ''),
     currentBand: String(data.currentBand ?? ''),
     targetBand: String(data.targetBand ?? ''),
     enrollmentDate: String(data.enrollmentDate ?? ''),
@@ -223,6 +232,8 @@ export async function getStudentProfile(uid: string): Promise<StudentProfile | n
     pendingFees: money(Math.max(totalFees - paidFees, 0)),
     feeStatus: feeStatus(totalFees, paidFees),
     payments,
+    organizationName: organizationSnapshot?.exists ? String(organizationSnapshot.get('name') ?? '') : '',
+    organizationLogoUrl: logoKey ? await getPlaybackUrl(logoKey) : null,
   };
 }
 

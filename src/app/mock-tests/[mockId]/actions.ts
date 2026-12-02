@@ -8,6 +8,7 @@ import {
   leaveMock,
   saveProgress,
   startMock,
+  submitMockSpeaking,
 } from '@/lib/mock';
 import type { MockSection } from '@/lib/mock-config';
 
@@ -60,6 +61,15 @@ export async function leaveMockAction(mockId: string) {
 export async function evaluateWritingAction(mockId: string) {
   try {
     return { ok: true as const, view: await evaluateMockWriting(await getSessionStudentId(), mockId) };
+  } catch (err) {
+    return fail(err);
+  }
+}
+
+export async function submitMockSpeakingAction(mockId: string, durationSeconds: number) {
+  try {
+    await submitMockSpeaking(await getSessionStudentId(), mockId, durationSeconds);
+    return { ok: true as const };
   } catch (err) {
     return fail(err);
   }

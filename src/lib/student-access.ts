@@ -2,8 +2,13 @@ import { cookies } from 'next/headers';
 import { FieldPath, type QueryDocumentSnapshot } from 'firebase-admin/firestore';
 import { adminAuth, adminDb } from './firebase-admin';
 
-/** The signed-in student's id and the resource ids an admin has granted them. */
-export async function getSessionStudentAccess(): Promise<{ uid: string; allowedIds: string[] } | null> {
+/** The signed-in student's id, assigned audiences, and individually granted resources. */
+export async function getSessionStudentAccess(): Promise<{
+  uid: string;
+  allowedIds: string[];
+  batchId: string;
+  organizationId: string;
+} | null> {
   const sessionCookie = (await cookies()).get('session')?.value;
   if (!sessionCookie) return null;
 
@@ -13,7 +18,12 @@ export async function getSessionStudentAccess(): Promise<{ uid: string; allowedI
   const doc = await adminDb.collection('students').doc(decoded.uid).get();
   if (!doc.exists || doc.get('accountStatus') === 'suspended') return null;
 
-  return { uid: decoded.uid, allowedIds: (doc.get('allowedCourseIds') as string[] | undefined) ?? [] };
+  return {
+    uid: decoded.uid,
+    allowedIds: (doc.get('allowedCourseIds') as string[] | undefined) ?? [],
+    batchId: String(doc.get('batchId') ?? ''),
+    organizationId: String(doc.get('organizationId') ?? ''),
+  };
 }
 
 /** Fetch documents from a collection by id. Only existing docs come back. */

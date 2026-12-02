@@ -6,7 +6,13 @@ import SubmitButton from '@/components/admin/submit-button';
 import { LIVE_PLATFORMS } from '@/lib/live-platforms';
 import { createLiveClassAction } from './actions';
 
-export default function LiveClassForm() {
+export default function LiveClassForm({
+  batches,
+  organizations,
+}: {
+  batches: { id: string; name: string }[];
+  organizations: { id: string; name: string }[];
+}) {
   const [when, setWhen] = useState('');
   const [error, setError] = useState('');
   const formRef = useRef<HTMLFormElement>(null);
@@ -63,6 +69,28 @@ export default function LiveClassForm() {
           className={inputClass}
         />
       </Field>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Batch audience" htmlFor="batchId" hint="Optional. Students in this batch will see the class.">
+          <select id="batchId" name="batchId" defaultValue="" className={inputClass}>
+            <option value="">No batch targeting</option>
+            {batches.map((batch) => (
+              <option key={batch.id} value={batch.id}>{batch.name}</option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Institute audience" htmlFor="organizationId" hint="Optional. Students from this institute will see the class.">
+          <select id="organizationId" name="organizationId" defaultValue="" className={inputClass}>
+            <option value="">No institute targeting</option>
+            {organizations.map((organization) => (
+              <option key={organization.id} value={organization.id}>{organization.name}</option>
+            ))}
+          </select>
+        </Field>
+      </div>
+      <p className="text-xs text-muted-foreground">
+        If both are selected, students matching either the batch or institute will see the class. You can also grant access individually from the Students page.
+      </p>
 
       <Field label="Details" htmlFor="details" hint="Optional. Meeting ID, passcode, instructions.">
         <textarea id="details" name="details" rows={3} placeholder="Meeting ID: 123 456 789&#10;Passcode: ielts" className={textareaClass} />

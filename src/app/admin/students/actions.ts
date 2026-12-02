@@ -10,6 +10,8 @@ import {
 } from '@/lib/students';
 import { createAdminAccount, deleteAdminAccount, updateAdminRole } from '@/lib/admins';
 import { requirePrimaryAdmin, type AdminRole } from '@/lib/admin-auth';
+import { getUploadUrl } from '@/lib/r2-presign';
+import { getEnrollmentPlan } from '@/lib/enrollment-plans';
 import {
   deleteBatch as removeBatch,
   recordAdminAudit,
@@ -20,7 +22,7 @@ import {
   updateStudentProfile,
 } from '@/lib/student-management';
 
-export async function createStudent(formData: FormData) {
+export async function createStudent(formData: FormData): Promise<{ uid: string }> {
   const actor = await requirePrimaryAdmin();
   const username = String(formData.get('username') ?? '').trim();
   const email = String(formData.get('email') ?? '').trim();
@@ -28,6 +30,11 @@ export async function createStudent(formData: FormData) {
   const organizationId = (formData.get('organizationId') as string) || null;
   const courseIds = formData.getAll('courseIds').map(String);
   const totalFees = Number(formData.get('totalFees') || 0);
+  const enrollmentPlanId = String(formData.get('enrollmentPlan') ?? '');
+  const enrollmentPlan = getEnrollmentPlan(enrollmentPlanId);
+  const initialPayment = Number(formData.get('initialPayment') ?? 0);
+  const paymentProofKey = String(formData.get('paymentProofKey') ?? '');
+  const initialPaymentDate = String(formData.get('initialPaymentDate') ?? '');
   const firstName = String(formData.get('firstName') ?? '').trim();
   const lastName = String(formData.get('lastName') ?? '').trim();
   const course = String(formData.get('course') ?? '').trim();
@@ -42,6 +49,18 @@ export async function createStudent(formData: FormData) {
     throw new Error('Password must be at least 8 characters');
   }
   if (!Number.isFinite(totalFees) || totalFees < 0) throw new Error('Enter a valid total fee amount.');
+  if (!enrollmentPlan) throw new Error('Choose a valid enrollment plan.');
+  if (totalFees !== enrollmentPlan.price) throw new Error('The total fee must match the selected enrollment plan.');
+  if (!Number.isFinite(initialPayment) || initialPayment < 0 || initialPayment > enrollmentPlan.price) {
+    throw new Error('Enter a valid initial payment amount.');
+  }
+  if (initialPayment > 0 && !paymentProofKey.startsWith('student-payment-proofs/')) {
+    throw new Error('Upload the initial payment screenshot.');
+  }
+  if (initialPayment > 0) {
+    if (!initialPaymentDate) throw new Error('Payment date is required for an initial payment.');
+    validateOptionalDate(initialPaymentDate, 'Payment date');
+  }
 
   const { uid } = await createStudentAccount({
     username,
@@ -53,14 +72,29 @@ export async function createStudent(formData: FormData) {
     lastName,
     phone: String(formData.get('phone') ?? ''),
     course,
-    currentBand: String(formData.get('currentBand') ?? ''),
-    targetBand: String(formData.get('targetBand') ?? ''),
+    enrollmentPlanId,
     enrollmentDate,
     batchId: String(formData.get('batchId') ?? ''),
-    totalFees,
+    totalFees: enrollmentPlan.price,
+    initialPayment,
+    initialPaymentMethod: String(formData.get('initialPaymentMethod') ?? ''),
+    initialPaymentDate,
+    paymentProofKey,
   });
   await recordAdminAudit(actor, 'student.created', 'student', uid);
   revalidatePath('/admin/students');
+  revalidatePath('/admin/students/payments');
+  return { uid };
+}
+
+export async function getPaymentProofUploadUrl(fileName: string, contentType: string) {
+  await requirePrimaryAdmin();
+  if (!['image/png', 'image/jpeg', 'image/webp'].includes(contentType)) {
+    throw new Error('Upload a PNG, JPG or WEBP screenshot.');
+  }
+  const safeName = fileName.replace(/[^a-zA-Z0-9._-]/g, '-').slice(-100) || 'payment-proof';
+  const key = `student-payment-proofs/${crypto.randomUUID()}-${safeName}`;
+  return { uploadUrl: await getUploadUrl(key, contentType), key };
 }
 
 export async function toggleStudentStatus(uid: string, currentStatus: string) {
@@ -78,12 +112,16 @@ export async function updateStudent(uid: string, formData: FormData) {
   const actor = await requirePrimaryAdmin();
   const username = String(formData.get('username') ?? '').trim();
   const email = String(formData.get('email') ?? '').trim();
+  const password = String(formData.get('password') ?? '');
 
   if (!username || !email) {
     throw new Error('Username and email are required');
   }
+  if (password && password.length < 8) {
+    throw new Error('New password must be at least 8 characters.');
+  }
 
-  await updateStudentAccount(uid, { username, email });
+  await updateStudentAccount(uid, { username, email, ...(password ? { password } : {}) });
   await recordAdminAudit(actor, 'student.account.updated', 'student', uid);
   revalidatePath(`/admin/students/${uid}`);
   revalidatePath('/admin/students');

@@ -5,8 +5,9 @@ import Link from 'next/link';
 import { CircleAlert, CircleCheck, CircleX, LoaderCircle } from 'lucide-react';
 import type { MockResultView, ObjectiveResult, WritingTaskResult } from '@/lib/mock-config';
 import { evaluateWritingAction } from '../actions';
+import MockSpeakingReview from './MockSpeakingReview';
 
-type Tab = 'listening' | 'reading' | 'writing';
+type Tab = 'listening' | 'reading' | 'writing' | 'speaking';
 
 const REASONS: { submitted: string; timeout: string; left: string } = {
   submitted: 'You submitted this mock test.',
@@ -74,6 +75,7 @@ function ObjectiveReview({ result }: { result: ObjectiveResult }) {
                           <dd className="font-medium">{r.correctAnswer}</dd>
                         </div>
                       )}
+
                       {r.explanation && (
                         <div className="flex gap-2">
                           <dt className="w-28 shrink-0 text-muted-foreground">Explanation</dt>
@@ -210,6 +212,7 @@ export default function MockResults({ mockId, initial }: { mockId: string; initi
     { key: 'listening', label: 'Listening' },
     { key: 'reading', label: 'Reading' },
     { key: 'writing', label: 'Writing' },
+    { key: 'speaking', label: 'Speaking' },
   ];
 
   return (
@@ -231,7 +234,7 @@ export default function MockResults({ mockId, initial }: { mockId: string; initi
         <h1 className="font-serif text-3xl font-semibold tracking-tight sm:text-4xl">{view.title}</h1>
         <p className="mt-2 text-sm text-muted-foreground">{REASONS[view.closeReason]}</p>
 
-        <ul className="mt-8 grid gap-4 sm:grid-cols-3">
+        <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <li className="rounded-2xl border border-black/[0.07] bg-white p-5 text-card-foreground shadow-[0_8px_24px_rgba(14,34,50,0.045)]">
             <p className="text-sm text-muted-foreground">Listening</p>
             <p className="mt-1 text-3xl font-bold tabular-nums">
@@ -239,6 +242,15 @@ export default function MockResults({ mockId, initial }: { mockId: string; initi
             </p>
             <p className="mt-1 text-xs tabular-nums text-muted-foreground">
               {view.listening.raw} / {view.listening.total} correct
+            </p>
+          </li>
+          <li className="rounded-2xl border border-black/[0.07] bg-white p-5 text-card-foreground shadow-[0_8px_24px_rgba(14,34,50,0.045)]">
+            <p className="text-sm text-muted-foreground">Speaking</p>
+            <p className="mt-1 text-3xl font-bold tabular-nums">
+              {view.speaking.evaluation ? view.speaking.evaluation.overall.toFixed(1) : '–'}
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {view.speaking.status === 'done' ? 'Estimated band' : view.speaking.status === 'failed' ? 'Feedback unavailable' : 'Not submitted'}
             </p>
           </li>
           <li className="rounded-2xl border border-black/[0.07] bg-white p-5 text-card-foreground shadow-[0_8px_24px_rgba(14,34,50,0.045)]">
@@ -323,6 +335,7 @@ export default function MockResults({ mockId, initial }: { mockId: string; initi
                       {evalError}
                     </p>
                   )}
+
                   <button
                     onClick={() => {
                       setRetrying(true);
@@ -346,6 +359,7 @@ export default function MockResults({ mockId, initial }: { mockId: string; initi
               </p>
             </div>
           )}
+          {tab === 'speaking' && <MockSpeakingReview result={view.speaking} />}
         </div>
       </main>
     </div>

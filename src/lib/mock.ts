@@ -1,9 +1,14 @@
 import { cookies } from 'next/headers';
+import { PutObjectCommand } from '@aws-sdk/client-s3';
 import { adminAuth, adminDb } from './firebase-admin';
 import { getPlaybackUrl } from './r2-presign';
+import { r2 } from './r2';
 import { evaluateWriting } from './writing-eval';
+import { evaluateSpeaking, transcribeAudio } from './speaking-eval';
 import { countWords } from './writing-config';
+import { MAX_SPEAKING_RECORDING_BYTES, MAX_SPEAK_SECONDS } from './speaking-config';
 import {
+  MOCK_SPEAKING_CUE,
   MOCK_SECTIONS,
   RESUME_GRACE_SECONDS,
   SECTION_MINUTES,
@@ -97,7 +102,19 @@ async function buildResult(mock: AttemptData, a: AttemptData) {
     return { status: 'done', response, wordCount: 0, evaluation };
   };
 
-  return { listening, reading, writing: { task1: await writingTask('task1'), task2: await writingTask('task2') } };
+  return {
+    listening,
+    reading,
+    writing: { task1: await writingTask('task1'), task2: await writingTask('task2') },
+    speaking: {
+      status: a.speakingStatus === 'done' || a.speakingStatus === 'failed' ? a.speakingStatus : 'not_submitted',
+      topic: MOCK_SPEAKING_CUE.topic,
+      transcript: String(a.speakingTranscript ?? ''),
+      durationSeconds: Number(a.speakingDurationSeconds ?? 0),
+      evaluation: a.speakingEvaluation ?? null,
+      audioKey: a.speakingAudioKey ?? null,
+    },
+  };
 }
 
 /* ───────── Attempt lifecycle ───────── */
@@ -139,11 +156,20 @@ async function syncAttempt(studentId: string, mockId: string, graceMs: number, t
     return { status: 'closed' as const, ref, a };
   }
 
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i <= MOCK_SECTIONS.length; i++) {
     const end = sectionEnd(a, a.section);
     if (end === null || now - graceMs <= end) break;
 
-    if (a.section === 'writing') {
+    if (a.section === 'speaking') {
+      if (a.speakingStatus === 'running') {
+        const runningSince = Number(a.speakingRunningAt ?? end);
+        if (now - runningSince <= EVAL_STALE_MS) break;
+        await ref.update({
+          speakingStatus: 'failed',
+          speakingError: 'Speaking evaluation timed out.',
+        });
+        a = { ...a, speakingStatus: 'failed' };
+      }
       await closeAttempt(studentId, mockId, 'timeout', end);
       return { status: 'closed' as const, ref, a };
     }
@@ -207,7 +233,7 @@ async function buildState(mockId: string, a: AttemptData): Promise<RunnerState> 
         })),
       }))),
     };
-  } else {
+  } else if (section === 'writing') {
     const t1 = mock.writing?.task1 ?? {};
     payload = {
       section,
@@ -216,6 +242,13 @@ async function buildState(mockId: string, a: AttemptData): Promise<RunnerState> 
         imageUrl: t1.imageKey ? await getPlaybackUrl(t1.imageKey as string) : null,
       },
       task2: { prompt: (mock.writing?.task2?.prompt ?? '') as string },
+    };
+  } else {
+    payload = {
+      section,
+      topic: MOCK_SPEAKING_CUE.topic,
+      bullets: MOCK_SPEAKING_CUE.bullets,
+      prepSeconds: 60,
     };
   }
 
@@ -263,7 +296,7 @@ export async function startMock(studentId: string, mockId: string): Promise<Runn
     lastSeenAt: now,
     section: 'listening',
     sectionStartedAt: { listening: now },
-    answers: { listening: {}, reading: {}, writing: {} },
+    answers: { listening: {}, reading: {}, writing: {}, speaking: {} },
     audioIssued: {},
   };
 
@@ -313,7 +346,7 @@ export async function advanceSection(studentId: string, mockId: string, from: Mo
 
   const a = s.a!;
   if (a.section === from) {
-    if (from === 'writing') {
+    if (from === 'speaking') {
       await closeAttempt(studentId, mockId, 'submitted');
       return { closed: true };
     }
@@ -344,6 +377,84 @@ export async function issueAudio(studentId: string, mockId: string, partIndex: n
   if (!issued) await s.ref.update({ [`audioIssued.${partIndex}`]: now });
 
   return { url: await getPlaybackUrl(part.audioKey as string) };
+}
+
+export async function uploadMockSpeakingRecording(
+  studentId: string,
+  mockId: string,
+  contentType: string,
+  body: Buffer,
+) {
+  if (contentType !== 'audio/webm' && contentType !== 'audio/mp4') {
+    throw new Error('Unsupported recording format.');
+  }
+  if (!body.length) throw new Error('Recording is empty.');
+  if (body.length > MAX_SPEAKING_RECORDING_BYTES) throw new Error('Recording is too large.');
+
+  const ref = attemptRef(studentId, mockId);
+  const snap = await ref.get();
+  if (!snap.exists || snap.get('studentId') !== studentId) throw new Error('Mock attempt not found.');
+  if (snap.get('status') !== 'active' || snap.get('section') !== 'speaking') {
+    throw new Error('The Speaking section is no longer active.');
+  }
+
+  const ext = contentType === 'audio/mp4' ? 'mp4' : 'webm';
+  const key = `mock-speaking/${studentId}/${mockId}.${ext}`;
+  await r2.send(new PutObjectCommand({
+    Bucket: process.env.R2_BUCKET_NAME,
+    Key: key,
+    Body: body,
+    ContentType: contentType,
+  }));
+  await ref.update({ speakingAudioKey: key, speakingAudioContentType: contentType });
+}
+
+export async function submitMockSpeaking(studentId: string, mockId: string, durationSeconds: number) {
+  const state = await syncAttempt(studentId, mockId, 0);
+  if (state.status !== 'active' || state.a!.section !== 'speaking') {
+    throw new Error('The Speaking section is no longer active.');
+  }
+  const audioKey = state.a!.speakingAudioKey as string | undefined;
+  if (!audioKey) throw new Error('Record and upload your Speaking answer first.');
+  if (!Number.isFinite(durationSeconds) || durationSeconds <= 0) {
+    throw new Error('Record a Speaking answer before submitting.');
+  }
+  const duration = Math.min(MAX_SPEAK_SECONDS, Math.round(durationSeconds));
+  const ref = state.ref;
+
+  await ref.update({
+    speakingStatus: 'running',
+    speakingRunningAt: Date.now(),
+    speakingDurationSeconds: duration,
+  });
+  try {
+    let transcript = String(state.a!.speakingTranscript ?? '');
+    if (!transcript) {
+      const response = await fetch(await getPlaybackUrl(audioKey));
+      if (!response.ok) throw new Error(`Could not read the recording (${response.status}).`);
+      transcript = await transcribeAudio(
+        Buffer.from(await response.arrayBuffer()),
+        String(state.a!.speakingAudioContentType ?? 'audio/webm'),
+      );
+      await ref.update({ speakingTranscript: transcript });
+    }
+    const evaluation = await evaluateSpeaking({
+      topic: MOCK_SPEAKING_CUE.topic,
+      bullets: [...MOCK_SPEAKING_CUE.bullets],
+      transcript,
+      durationSeconds: duration,
+    });
+    await ref.update({ speakingStatus: 'done', speakingEvaluation: evaluation });
+  } catch (error) {
+    console.error('Mock Speaking evaluation failed:', error);
+    await ref.update({
+      speakingStatus: 'failed',
+      speakingError: error instanceof Error ? error.message.slice(0, 300) : 'Unknown error',
+    });
+    throw error;
+  }
+
+  await closeAttempt(studentId, mockId, 'submitted');
 }
 
 export async function leaveMock(studentId: string, mockId: string) {
@@ -385,7 +496,7 @@ function toWritingTask(t: AttemptData): WritingTaskResult {
   };
 }
 
-function toResultView(a: AttemptData): MockResultView {
+async function toResultView(a: AttemptData): Promise<MockResultView> {
   const r = a.result;
   const t1 = toWritingTask(r.writing.task1);
   const t2 = toWritingTask(r.writing.task2);
@@ -401,6 +512,14 @@ function toResultView(a: AttemptData): MockResultView {
     listening: r.listening,
     reading: r.reading,
     writing: { task1: t1, task2: t2, band },
+    speaking: {
+      status: r.speaking?.status === 'done' || r.speaking?.status === 'failed' ? r.speaking.status : 'not_submitted',
+      topic: String(r.speaking?.topic ?? MOCK_SPEAKING_CUE.topic),
+      transcript: String(r.speaking?.transcript ?? ''),
+      durationSeconds: Number(r.speaking?.durationSeconds ?? 0),
+      evaluation: r.speaking?.evaluation ?? null,
+      audioUrl: r.speaking?.audioKey ? await getPlaybackUrl(r.speaking.audioKey as string) : null,
+    },
   };
 }
 
@@ -412,7 +531,7 @@ export async function getResultView(
   if (s.status === 'none') return { status: 'none' };
   if (s.status === 'active') return { status: 'active' };
   const fresh = await s.ref.get();
-  return { status: 'ready', view: toResultView(fresh.data()!) };
+  return { status: 'ready', view: await toResultView(fresh.data()!) };
 }
 
 export async function evaluateMockWriting(studentId: string, mockId: string): Promise<MockResultView> {

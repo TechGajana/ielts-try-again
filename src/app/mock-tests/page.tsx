@@ -1,11 +1,11 @@
 import Link from 'next/link';
-import { BookOpen, CircleCheck, Clock, Headphones, PenLine } from 'lucide-react';
+import { BookOpen, CircleCheck, Clock, Headphones, Mic, PenLine } from 'lucide-react';
 import { PracticeShell } from '@/components/practice/practice-shell';
 import { getSessionStudentId, listMocks } from '@/lib/mock';
 import { getStudentOrganization } from '@/lib/organizations';
 import { SECTION_MINUTES, TOTAL_MOCKS, type MockListItem } from '@/lib/mock-config';
 
-const totalMinutes = SECTION_MINUTES.listening + SECTION_MINUTES.reading + SECTION_MINUTES.writing;
+const totalMinutes = Object.values(SECTION_MINUTES).reduce((total, minutes) => total + minutes, 0);
 
 export default async function MockListPage() {
   const studentId = await getSessionStudentId();
@@ -22,6 +22,7 @@ export default async function MockListPage() {
     { icon: Headphones, name: 'Listening', minutes: SECTION_MINUTES.listening },
     { icon: BookOpen, name: 'Reading', minutes: SECTION_MINUTES.reading },
     { icon: PenLine, name: 'Writing', minutes: SECTION_MINUTES.writing },
+    { icon: Mic, name: 'Speaking', minutes: SECTION_MINUTES.speaking },
   ];
 
   return (
@@ -36,12 +37,12 @@ export default async function MockListPage() {
           <p className="mb-4 text-[11px] font-semibold uppercase tracking-[0.2em] text-white/70">Exam simulation</p>
           <h1 className="font-serif text-3xl font-semibold tracking-tight sm:text-4xl">Full-length mock tests</h1>
           <p className="mt-3 max-w-xl text-sm leading-relaxed text-white/70 sm:text-base">
-            Build confidence with a complete IELTS-style exam. Move through Listening, Reading and Writing in one focused sitting.
+            Build confidence with a complete IELTS-style exam. Move through Listening, Reading, Writing and Speaking in one focused sitting.
           </p>
         </div>
       </section>
 
-      <ul className="mt-6 grid gap-3 sm:grid-cols-3">
+      <ul className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {sections.map(({ icon: Icon, name, minutes }) => (
           <li key={name} className="flex items-center gap-3 rounded-2xl border border-black/[0.07] bg-white p-4 text-card-foreground shadow-[0_4px_18px_rgba(14,34,50,0.04)]">
             <span className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary">

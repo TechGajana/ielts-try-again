@@ -1462,6 +1462,22 @@ export function compilePassageMarkdown(passage: PassageData): string {
   return parts.join('\n\n');
 }
 
+function stripUndefined<T>(value: T): T {
+  if (Array.isArray(value)) {
+    return value.map((item) => stripUndefined(item)) as unknown as T;
+  }
+  if (value && typeof value === 'object') {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+      if (v !== undefined) {
+        out[k] = stripUndefined(v);
+      }
+    }
+    return out as T;
+  }
+  return value;
+}
+
 export function toUnifiedReadingTaskPayload(exercise: UnifiedReadingExercise, taskNumber: number) {
   const meta = QUESTION_TYPE_META[exercise.questionType];
   let firestoreType: ReadingQuestionType = meta.firestoreType;
@@ -1564,7 +1580,7 @@ export function toUnifiedReadingTaskPayload(exercise: UnifiedReadingExercise, ta
     });
   }
 
-  return {
+  return stripUndefined({
     questionType: firestoreType,
     taskNumber,
     title: exercise.title.trim(),
@@ -1579,7 +1595,7 @@ export function toUnifiedReadingTaskPayload(exercise: UnifiedReadingExercise, ta
     questions,
     correctAnswers,
     unifiedReading: exercise,
-  };
+  });
 }
 
 export function fromUnifiedReadingTaskDoc(

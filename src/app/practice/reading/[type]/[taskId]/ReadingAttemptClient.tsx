@@ -229,7 +229,7 @@ export default function ReadingAttemptClient({
   /* ───────── Loading ───────── */
   if (secondsLeft === null) {
     return (
-      <div className="student-brand min-h-svh bg-background text-foreground">
+      <div className="student-brand flex-1 bg-background text-foreground">
         <TopBar questionType={questionType} title={task.title || `Task ${task.taskNumber}`} />
         <main className="mx-auto max-w-3xl px-6 py-10">
           <BackLink href="/practice/reading" label="Reading" />
@@ -285,7 +285,7 @@ export default function ReadingAttemptClient({
   /* ───────── Results ───────── */
   if (submitted) {
     return (
-      <div className="student-brand min-h-svh bg-background text-foreground">
+      <div className="student-brand flex-1 bg-background text-foreground">
         <TopBar questionType={questionType} title={`Attempt ${submitted.attemptNumber} feedback`} />
 
         <main className="mx-auto max-w-3xl px-6 py-10">
@@ -332,7 +332,7 @@ export default function ReadingAttemptClient({
   const lowTime = secondsLeft <= 60;
 
   return (
-    <div className="student-brand min-h-svh bg-background text-foreground">
+    <div className="student-brand flex flex-1 flex-col bg-background text-foreground lg:h-[calc(100svh-4.125rem)] lg:overflow-hidden">
       <TopBar questionType={questionType} title={task.title || `Task ${task.taskNumber}`}>
         <span className="hidden text-sm tabular-nums text-muted-foreground sm:block">
           {answeredCount} of {total} answered
@@ -368,11 +368,11 @@ export default function ReadingAttemptClient({
         </p>
       )}
 
-      <div className="mx-auto grid max-w-7xl lg:grid-cols-2">
+      <div className="mx-auto grid w-full max-w-7xl lg:min-h-0 lg:flex-1 lg:grid-cols-2">
         {/* Passage */}
         <section
           aria-label="Reading passage"
-          className="border-b px-6 py-8 lg:h-[calc(100svh-4rem-2.5rem)] lg:overflow-y-auto lg:border-b-0 lg:border-r lg:px-10"
+          className="border-b px-6 py-8 lg:h-full lg:overflow-y-auto lg:border-b-0 lg:border-r lg:px-10"
         >
           <div
             className="no-copy mx-auto max-w-prose font-serif text-[1.0625rem] leading-8"
@@ -391,7 +391,7 @@ export default function ReadingAttemptClient({
         {/* Questions */}
         <section
           aria-label="Questions"
-          className="px-6 py-8 lg:h-[calc(100svh-4rem-2.5rem)] lg:overflow-y-auto lg:px-10"
+          className="px-6 py-8 lg:h-full lg:overflow-y-auto lg:px-10"
         >
           <div className="mx-auto max-w-xl">
             {task.instructions && (

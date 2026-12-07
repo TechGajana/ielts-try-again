@@ -51,9 +51,9 @@ export default function OtpPage() {
   const activeIndex = Math.min(otp.length, OTP_LENGTH - 1);
 
   return (
-    <main className="grid min-h-svh bg-[#F6F7F9] text-[#12233A] lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+    <main className="grid min-h-svh bg-[#F6F7F9] text-[#12233A] lg:h-svh lg:overflow-hidden lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
       {/* ───────── Brand panel (desktop only) ───────── */}
-      <aside className="relative hidden overflow-hidden bg-[#12233A] p-12 text-white lg:flex lg:flex-col lg:justify-between">
+      <aside className="relative hidden overflow-hidden bg-[#12233A] p-8 text-white lg:flex lg:flex-col lg:justify-between xl:p-12">
         {/* Red glow */}
         <div
           aria-hidden
@@ -94,7 +94,7 @@ export default function OtpPage() {
       </aside>
 
       {/* ───────── Form panel ───────── */}
-      <section className="flex flex-col px-6 py-8 sm:px-12">
+      <section className="flex min-h-0 flex-col overflow-y-auto px-6 py-6 sm:px-12">
         {/* Logo on mobile; multiply blend lets its white background melt into the page */}
         <Logo className="w-44 mix-blend-multiply lg:hidden" />
 

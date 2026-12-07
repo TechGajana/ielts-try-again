@@ -8,8 +8,14 @@ import {
   READING_TYPE_DESCRIPTIONS,
   readingTypeFromSlug,
 } from '@/lib/reading-content';
+import {
+  firestoreTypeToUnified,
+  fromUnifiedReadingTaskDoc,
+  type UnifiedReadingExercise,
+} from '@/lib/reading-workspace';
 import { deleteReadingTask, duplicateReadingTask } from '../../actions';
 import ReadingTaskForm from '../../ReadingTaskForm';
+import UnifiedReadingManager from '../../workspace/UnifiedReadingManager';
 
 export default async function ReadingTypeAdminPage({
   params,
@@ -66,7 +72,17 @@ export default async function ReadingTypeAdminPage({
       </div>
       <PageHeader title={questionType} description={READING_TYPE_DESCRIPTIONS[questionType]} />
 
-      <div className="mb-6 grid gap-3 sm:grid-cols-3">
+      {(() => {
+        const unifiedType = firestoreTypeToUnified(questionType);
+        if (unifiedType) {
+          const exercises = snap.docs
+            .map((doc) => fromUnifiedReadingTaskDoc(doc.id, doc.data()))
+            .filter((ex): ex is UnifiedReadingExercise => ex !== null);
+          return <UnifiedReadingManager initialExercises={exercises} defaultQuestionType={unifiedType} />;
+        }
+        return (
+        <>
+          <div className="mb-6 grid gap-3 sm:grid-cols-3">
         <div className="rounded-xl border bg-card p-4">
           <p className="text-xs text-muted-foreground">Practice sets</p>
           <p className="mt-1 text-2xl font-semibold tabular-nums">{snap.size}</p>
@@ -166,6 +182,9 @@ export default async function ReadingTypeAdminPage({
           </ul>
         )}
       </section>
+        </>
+        );
+      })()}
     </>
   );
 }

@@ -1,13 +1,19 @@
 import Link from 'next/link';
-import { ArrowLeft, Plus } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { adminDb } from '@/lib/firebase-admin';
 import { READING_QUESTION_TYPES } from '@/lib/question-types';
 import { READING_TYPE_DESCRIPTIONS, readingTypeSlug } from '@/lib/reading-content';
+import { fromUnifiedReadingTaskDoc, type UnifiedReadingExercise } from '@/lib/reading-workspace';
 import { PageHeader } from '@/components/admin/ui';
 import ReadingTypeGrid from './ReadingTypeGrid';
+import UnifiedReadingManager from './workspace/UnifiedReadingManager';
 
 export default async function AdminReadingContentPage() {
-  const tasks = await adminDb.collection('readingTasks').select('questionType', 'questions', 'status').get();
+  const tasks = await adminDb.collection('readingTasks').get();
+  const unifiedExercises: UnifiedReadingExercise[] = tasks.docs
+    .map((doc) => fromUnifiedReadingTaskDoc(doc.id, doc.data()))
+    .filter((ex): ex is UnifiedReadingExercise => ex !== null);
+
   const summaries = READING_QUESTION_TYPES.map((name) => {
     const typedTasks = tasks.docs.filter((doc) => doc.get('questionType') === name);
     return {
@@ -26,23 +32,21 @@ export default async function AdminReadingContentPage() {
       <Link href="/admin" className="mb-5 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
         <ArrowLeft className="size-4" aria-hidden /> Admin dashboard
       </Link>
-      <PageHeader title="IELTS Reading Practice" description="Manage reading passages, questions, answers and practice content." />
+      <PageHeader title="IELTS Reading Practice" description="Unified workspace for creating, bulk-importing, validating, and managing all IELTS Reading exercises." />
 
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-card p-4">
-        <p className="text-sm text-muted-foreground">
-          {tasks.size} practice {tasks.size === 1 ? 'set' : 'sets'} across {READING_QUESTION_TYPES.length} question types
-        </p>
-        <Link
-          href="#question-types"
-          className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-        >
-          <Plus className="size-4" aria-hidden /> Add new practice set
-        </Link>
-      </div>
+      <section aria-labelledby="unified-workspace-heading" className="mb-10">
+        <div className="mb-4">
+          <h2 id="unified-workspace-heading" className="text-lg font-semibold tracking-tight">Reading Exercises</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {tasks.size} practice {tasks.size === 1 ? 'set' : 'sets'} across {READING_QUESTION_TYPES.length} question types
+          </p>
+        </div>
+        <UnifiedReadingManager initialExercises={unifiedExercises} />
+      </section>
 
       <section id="question-types" aria-labelledby="reading-question-types">
         <div className="mb-4">
-          <h2 id="reading-question-types" className="text-lg font-semibold tracking-tight">Question types</h2>
+          <h2 id="reading-question-types" className="text-lg font-semibold tracking-tight">Browse by question type</h2>
           <p className="mt-1 text-sm text-muted-foreground">Choose a question type to manage its practice sets.</p>
         </div>
         <ReadingTypeGrid types={summaries} />

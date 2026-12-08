@@ -11,12 +11,26 @@ import {
   type ListeningDifficulty,
   type ListeningTaskStatus,
 } from '@/lib/listening-content';
+import { fromListeningFormTaskDoc } from '@/lib/listening-form-completion';
+import { fromListeningMcqTaskDoc } from '@/lib/listening-mcq';
+import { fromListeningMapTaskDoc } from '@/lib/listening-map';
+import { fromListeningNoteTaskDoc } from '@/lib/listening-note-completion';
+import { fromListeningTableTaskDoc } from '@/lib/listening-table-completion';
+import { fromListeningCompletion3Doc, type Completion3Type } from '@/lib/listening-completion-3';
+import { fromListeningMatchingTaskDoc } from '@/lib/listening-matching';
 import {
   deleteListeningTask,
   duplicateListeningTask,
   setListeningTaskStatus,
 } from '../../actions';
 import ListeningTaskForm from '../../ListeningTaskForm';
+import FormCompletionManager from '../../form-completion/FormCompletionManager';
+import McqManager from '../../multiple-choice/McqManager';
+import MapManager from '../../map-labelling/MapManager';
+import NoteCompletionManager from '../../note-completion/NoteCompletionManager';
+import TableCompletionManager from '../../table-completion/TableCompletionManager';
+import Completion3Manager from '../../completion-3/Completion3Manager';
+import MatchingManager from '../../matching/MatchingManager';
 
 type SearchFilters = {
   q?: string;
@@ -97,7 +111,43 @@ export default async function ListeningTypeAdminPage({
         <StatCard label="Published" value={`${published} of ${snap.size}`} />
       </div>
 
-      <details className="group mb-8 overflow-hidden rounded-2xl border bg-card text-card-foreground shadow-sm">
+      {questionType === 'Form Completion' ? (
+        <FormCompletionManager
+          initialExercises={snap.docs.map((doc) => fromListeningFormTaskDoc(doc.id, doc.data()))}
+        />
+      ) : questionType === 'Multiple Choice' ? (
+        <McqManager
+          initialExercises={snap.docs.map((doc) => fromListeningMcqTaskDoc(doc.id, doc.data()))}
+        />
+      ) : questionType === 'Plan/Map/Diagram Labelling' ? (
+        <MapManager
+          initialExercises={snap.docs.map((doc) => fromListeningMapTaskDoc(doc.id, doc.data()))}
+        />
+      ) : questionType === 'Note Completion' ? (
+        <NoteCompletionManager
+          initialExercises={snap.docs.map((doc) => fromListeningNoteTaskDoc(doc.id, doc.data()))}
+        />
+      ) : questionType === 'Table Completion' ? (
+        <TableCompletionManager
+          initialExercises={snap.docs.map((doc) => fromListeningTableTaskDoc(doc.id, doc.data()))}
+        />
+      ) : questionType === 'Flow-Chart Completion' ||
+        questionType === 'Summary Completion' ||
+        questionType === 'Sentence Completion' ||
+        questionType === 'Short Answer Questions' ? (
+        <Completion3Manager
+          questionType={questionType as Completion3Type}
+          initialExercises={snap.docs.map((doc) =>
+            fromListeningCompletion3Doc(doc.id, doc.data(), questionType as Completion3Type),
+          )}
+        />
+      ) : questionType === 'Matching' ? (
+        <MatchingManager
+          initialExercises={snap.docs.map((doc) => fromListeningMatchingTaskDoc(doc.id, doc.data()))}
+        />
+      ) : (
+        <>
+          <details className="group mb-8 overflow-hidden rounded-2xl border bg-card text-card-foreground shadow-sm">
         <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-6 py-4 font-medium focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden">
           <span className="flex items-center gap-3">
             <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground"><Plus className="size-4" aria-hidden /></span>
@@ -203,6 +253,8 @@ export default async function ListeningTypeAdminPage({
           </ul>
         )}
       </section>
+        </>
+      )}
     </>
   );
 }

@@ -1003,7 +1003,12 @@ export function parseUnifiedReadingText(
     detectedType = 'matching_features';
   } else if (/which\s+paragraph\s+contains\s+the\s+following\s+information/i.test(rawText)) {
     detectedType = 'matching_information';
-  } else if (/\b(?:true\s*\/\s*false\s*\/\s*not\s*given|yes\s*\/\s*no\s*\/\s*not\s*given)\b/i.test(rawText)) {
+  } else if (
+    /\b(?:true\s*[,/]\s*false\s*[,/]?\s*(?:or\s+)?not\s*given|yes\s*[,/]\s*no\s*[,/]?\s*(?:or\s+)?not\s*given)\b/i.test(
+      rawText,
+    ) ||
+    /agree\s+with\s+the\s+(?:information\s+given|claims|views)/i.test(rawText)
+  ) {
     detectedType = 'true_false_not_given';
   } else if (/complete\s+the\s+(?:summary|notes?|table|flow[\s-]?chart)/i.test(rawText)) {
     detectedType = 'completion_structured';
@@ -1339,8 +1344,12 @@ export function parseUnifiedReadingText(
       statements,
     };
   } else if (detectedType === 'true_false_not_given') {
-    const isYNNG = /yes\s*\/\s*no/i.test(rawText);
-    const statements = questionLines.map((line, i) => {
+    const isYNNG = /\byes\s*[,/]\s*no\b/i.test(rawText);
+    const numberedLines = questionLines.filter((l) => /^\d+\s*[.):\-–—]\s+/.test(l));
+    const instructionLine = questionLines.find((l) => !/^\d+\s*[.):\-–—]\s+/.test(l));
+    if (instructionLine) base.instructions = instructionLine;
+    const sourceLines = numberedLines.length ? numberedLines : questionLines;
+    const statements = sourceLines.map((line, i) => {
       const m = /^(\d+)\s*[.):\-–—]\s*(.+)$/.exec(line);
       const num = m ? Number(m[1]) : i + 1;
       const ans = answerMap.get(String(num));
@@ -1462,22 +1471,6 @@ export function compilePassageMarkdown(passage: PassageData): string {
   return parts.join('\n\n');
 }
 
-function stripUndefined<T>(value: T): T {
-  if (Array.isArray(value)) {
-    return value.map((item) => stripUndefined(item)) as unknown as T;
-  }
-  if (value && typeof value === 'object') {
-    const out: Record<string, unknown> = {};
-    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
-      if (v !== undefined) {
-        out[k] = stripUndefined(v);
-      }
-    }
-    return out as T;
-  }
-  return value;
-}
-
 export function toUnifiedReadingTaskPayload(exercise: UnifiedReadingExercise, taskNumber: number) {
   const meta = QUESTION_TYPE_META[exercise.questionType];
   let firestoreType: ReadingQuestionType = meta.firestoreType;
@@ -1580,7 +1573,7 @@ export function toUnifiedReadingTaskPayload(exercise: UnifiedReadingExercise, ta
     });
   }
 
-  return stripUndefined({
+  return {
     questionType: firestoreType,
     taskNumber,
     title: exercise.title.trim(),
@@ -1595,7 +1588,7 @@ export function toUnifiedReadingTaskPayload(exercise: UnifiedReadingExercise, ta
     questions,
     correctAnswers,
     unifiedReading: exercise,
-  });
+  };
 }
 
 export function fromUnifiedReadingTaskDoc(

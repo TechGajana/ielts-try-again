@@ -270,7 +270,7 @@ export async function loadMock(studentId: string, mockId: string): Promise<MockL
   const s = await syncAttempt(studentId, mockId, 0, true);
 
   if (s.status === 'closed') return { kind: 'closed' };
-  if (!mockDoc.exists) return { kind: 'missing' };
+  if (!mockDoc.exists || mockDoc.get('status') === 'Draft') return { kind: 'missing' };
   if (s.status === 'none') {
     return {
       kind: 'not_started',
@@ -283,7 +283,7 @@ export async function loadMock(studentId: string, mockId: string): Promise<MockL
 
 export async function startMock(studentId: string, mockId: string): Promise<RunnerState> {
   const mockDoc = await adminDb.collection('mockTests').doc(mockId).get();
-  if (!mockDoc.exists) throw new Error('Mock test not found.');
+  if (!mockDoc.exists || mockDoc.get('status') === 'Draft') throw new Error('Mock test not found.');
 
   const now = Date.now();
   const data = {
@@ -463,7 +463,7 @@ export async function leaveMock(studentId: string, mockId: string) {
 
 export async function listMocks(studentId: string): Promise<MockListItem[]> {
   const [mocksSnap, attemptsSnap] = await Promise.all([
-    adminDb.collection('mockTests').orderBy('mockNumber').select('mockNumber', 'title').get(),
+    adminDb.collection('mockTests').orderBy('mockNumber').select('mockNumber', 'title', 'status').get(),
     adminDb.collection('mockAttempts').where('studentId', '==', studentId).select('mockId', 'status').get(),
   ]);
 
@@ -477,7 +477,9 @@ export async function listMocks(studentId: string): Promise<MockListItem[]> {
     }),
   );
 
-  return mocksSnap.docs.map((d) => ({
+  return mocksSnap.docs
+    .filter((d) => d.get('status') !== 'Draft')
+    .map((d) => ({
     id: d.id,
     mockNumber: d.get('mockNumber') as number,
     title: d.get('title') as string,

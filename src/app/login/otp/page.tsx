@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowLeft, CircleAlert, LoaderCircle } from 'lucide-react';
+import { friendlyErrorMessage } from '@/lib/friendly-error';
 import { loginStep2 } from '../actions';
 
 const OTP_LENGTH = 6;
@@ -42,7 +43,7 @@ export default function OtpPage() {
       sessionStorage.removeItem('pendingUid');
       window.location.replace(isAdmin ? '/admin' : '/dashboard');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not complete sign-in. Please try again.');
+      setError(friendlyErrorMessage(err, 'Could not complete sign-in. Please try again.'));
       setLoading(false);
     }
   }

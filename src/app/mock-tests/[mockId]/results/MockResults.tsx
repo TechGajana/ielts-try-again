@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { CircleAlert, CircleCheck, CircleX, LoaderCircle } from 'lucide-react';
 import type { MockResultView, ObjectiveResult, WritingTaskResult } from '@/lib/mock-config';
+import { friendlyErrorMessage } from '@/lib/friendly-error';
 import { evaluateWritingAction } from '../actions';
 import MockSpeakingReview from './MockSpeakingReview';
 
@@ -192,7 +193,7 @@ export default function MockResults({ mockId, initial }: { mockId: string; initi
       if (!res.ok) throw new Error(res.error);
       setView(res.view);
     } catch (err) {
-      setEvalError(err instanceof Error ? err.message : 'Could not evaluate your writing.');
+      setEvalError(friendlyErrorMessage(err, 'Could not evaluate your writing.'));
     } finally {
       inFlight.current = false;
       setRetrying(false);

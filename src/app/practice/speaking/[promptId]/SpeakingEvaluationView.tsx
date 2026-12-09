@@ -3,6 +3,7 @@
 import { useState, useTransition } from 'react';
 import { CircleAlert, LoaderCircle } from 'lucide-react';
 import type { SpeakingResult } from '@/lib/speaking-config';
+import { friendlyErrorMessage } from '@/lib/friendly-error';
 import { retrySpeakingEvaluation } from './actions';
 
 export default function SpeakingEvaluationView({
@@ -19,9 +20,14 @@ export default function SpeakingEvaluationView({
     setError('');
     startTransition(async () => {
       try {
-        onUpdated?.(await retrySpeakingEvaluation(result.id));
+        const res = await retrySpeakingEvaluation(result.id);
+        if (!res.ok) {
+          setError(res.error);
+          return;
+        }
+        onUpdated?.(res.data);
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Could not evaluate. Try again in a moment.');
+        setError(friendlyErrorMessage(err, 'Could not evaluate. Try again in a moment.'));
       }
     });
   }

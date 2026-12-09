@@ -12,13 +12,28 @@ async function getStudentId() {
 }
 
 export async function startSpeakingAttempt(promptId: string) {
-  return startAttempt(await getStudentId(), promptId);
+  try {
+    const data = await startAttempt(await getStudentId(), promptId);
+    return { ok: true as const, data };
+  } catch (err) {
+    return { ok: false as const, error: err instanceof Error ? err.message : 'Could not start the attempt.' };
+  }
 }
 
 export async function submitSpeakingAttempt(attemptId: string, durationSeconds: number) {
-  return submitAttempt(await getStudentId(), attemptId, durationSeconds);
+  try {
+    const data = await submitAttempt(await getStudentId(), attemptId, durationSeconds);
+    return { ok: true as const, data };
+  } catch (err) {
+    return { ok: false as const, error: err instanceof Error ? err.message : 'Could not submit your recording.' };
+  }
 }
 
 export async function retrySpeakingEvaluation(attemptId: string) {
-  return retryAttemptEvaluation(await getStudentId(), attemptId);
+  try {
+    const data = await retryAttemptEvaluation(await getStudentId(), attemptId);
+    return { ok: true as const, data };
+  } catch (err) {
+    return { ok: false as const, error: err instanceof Error ? err.message : 'Could not evaluate. Try again in a moment.' };
+  }
 }

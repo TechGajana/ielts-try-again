@@ -11,6 +11,7 @@ import {
   type AttemptResult,
   type WritingPart,
 } from '@/lib/writing-config';
+import { friendlyErrorMessage } from '@/lib/friendly-error';
 import { saveDraft, startWritingAttempt, submitWritingAttempt } from './actions';
 import EvaluationView from './EvaluationView';
 
@@ -101,7 +102,12 @@ export default function WritingAttemptClient({
     setError('');
     setStarting(true);
     try {
-      const a = await startWritingAttempt(prompt.id);
+      const started = await startWritingAttempt(prompt.id);
+      if (!started.ok) {
+        setError(started.error);
+        return;
+      }
+      const a = started.data;
       setActive({ attemptId: a.attemptId, attemptNumber: a.attemptNumber, startTime: a.startTime, timerSeconds: a.timerSeconds });
       setText(a.draft);
       textRef.current = a.draft;
@@ -110,7 +116,7 @@ export default function WritingAttemptClient({
       setLockedByTabSwitch(false);
       setPhase('writing');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not start the attempt');
+      setError(friendlyErrorMessage(err, 'Could not start the attempt. Please try again.'));
     } finally {
       setStarting(false);
     }
@@ -122,12 +128,17 @@ export default function WritingAttemptClient({
     setSubmitting(true);
     setError('');
     try {
-      const res = await submitWritingAttempt(active.attemptId, textRef.current);
+      const submitted = await submitWritingAttempt(active.attemptId, textRef.current);
+      if (!submitted.ok) {
+        setError(submitted.error);
+        return;
+      }
+      const res = submitted.data;
       setAttempts((prev) => [...prev.filter((a) => a.id !== res.id), res].sort((a, b) => a.attemptNumber - b.attemptNumber));
       setResult(res);
       setPhase('result');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not submit. Try again.');
+      setError(friendlyErrorMessage(err, 'Could not submit. Please try again.'));
     } finally {
       inFlight.current = false;
       setSubmitting(false);

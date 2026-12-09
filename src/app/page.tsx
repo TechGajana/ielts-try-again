@@ -1,4 +1,3 @@
-import { Instrument_Serif, Inter, Plus_Jakarta_Sans } from 'next/font/google';
 import CustomCursor from '@/components/marketing/CustomCursor';
 import CursorSplash from '@/components/marketing/CursorSplash';
 import SplashCursor from '@/components/marketing/SplashCursor';
@@ -15,29 +14,10 @@ import FAQSection from '@/components/marketing/faq-section';
 import FinalCTA from '@/components/marketing/final-cta';
 import Footer from '@/components/marketing/footer';
 
-const plusJakarta = Plus_Jakarta_Sans({
-  subsets: ['latin'],
-  weight: ['500', '600', '700', '800'],
-  variable: '--font-display',
-});
-
-const instrumentSerif = Instrument_Serif({
-  subsets: ['latin'],
-  weight: ['400'],
-  style: ['normal', 'italic'],
-  variable: '--font-serif',
-});
-
-const inter = Inter({
-  subsets: ['latin'],
-  weight: ['400', '500', '600'],
-  variable: '--font-body',
-});
-
 export default function LandingPage() {
   return (
     <div
-      className={`${plusJakarta.variable} ${instrumentSerif.variable} ${inter.variable} min-h-svh overflow-x-clip bg-white text-[#0C2144] antialiased`}
+      className="min-h-svh overflow-x-clip bg-white text-[#0C2144] antialiased"
       style={{ fontFamily: 'var(--font-body)' }}
     >
       <SplashCursor

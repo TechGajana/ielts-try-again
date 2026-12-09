@@ -3,6 +3,7 @@
 import { useState, useTransition } from 'react';
 import { CircleAlert, LoaderCircle } from 'lucide-react';
 import type { AttemptResult } from '@/lib/writing-config';
+import { friendlyErrorMessage } from '@/lib/friendly-error';
 import { retryEvaluation } from './actions';
 
 export default function EvaluationView({
@@ -19,9 +20,14 @@ export default function EvaluationView({
     setError('');
     startTransition(async () => {
       try {
-        onUpdated?.(await retryEvaluation(result.id));
+        const res = await retryEvaluation(result.id);
+        if (!res.ok) {
+          setError(res.error);
+          return;
+        }
+        onUpdated?.(res.data);
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Could not evaluate. Try again in a moment.');
+        setError(friendlyErrorMessage(err, 'Could not evaluate. Try again in a moment.'));
       }
     });
   }

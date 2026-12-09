@@ -7,6 +7,7 @@ import { BackLink } from '@/components/practice/back-link';
 import ReadingPassage from '@/components/practice/reading-passage';
 import type { ReadingTaskView } from '@/lib/reading-content';
 import type { AutoScoredAttemptResult } from '@/lib/attempts';
+import { friendlyErrorMessage } from '@/lib/friendly-error';
 import { startAttempt, submitAttempt } from './actions';
 
 const MAX_ATTEMPTS = 3;
@@ -160,6 +161,10 @@ export default function ReadingAttemptClient({
     setError('');
     try {
       const started = await startAttempt(task.id);
+      if (!started.ok) {
+        setError(started.error);
+        return;
+      }
       setAttemptId(started.attemptId);
       setAttemptNumber(started.attemptNumber);
       setAnswers({});
@@ -169,7 +174,7 @@ export default function ReadingAttemptClient({
       const remaining = Math.max(0, (Number(task.timerMinutes) || 10) * 60 - elapsed);
       setSecondsLeft(Math.floor(remaining));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not start this Reading task.');
+      setError(friendlyErrorMessage(err, 'Could not start this Reading task. Please try again.'));
     } finally {
       setStarting(false);
     }
@@ -181,8 +186,16 @@ export default function ReadingAttemptClient({
     setSubmitting(true);
     try {
       const result = await submitAttempt(attemptId, task.id, answers);
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
       const completed: AutoScoredAttemptResult = {
-        ...result,
+        score: result.score,
+        total: result.total,
+        correctAnswers: result.correctAnswers,
+        acceptedAnswers: result.acceptedAnswers,
+        explanations: result.explanations,
         id: attemptId,
         attemptNumber: attemptNumber ?? attempts.length + 1,
         answers,
@@ -193,7 +206,7 @@ export default function ReadingAttemptClient({
           .sort((a, b) => a.attemptNumber - b.attemptNumber),
       );
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not submit your Reading answers.');
+      setError(friendlyErrorMessage(err, 'Could not submit your Reading answers. Please try again.'));
     } finally {
       inFlight.current = false;
       setSubmitting(false);

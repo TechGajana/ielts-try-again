@@ -111,6 +111,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
+        {/* eslint-disable-next-line @next/next/no-page-custom-font -- loaded via stylesheet to avoid Turbopack/offline next/font/google resolver errors */}
+        <link
+          rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
+        />
         <script
           type="application/ld+json"
           // eslint-disable-next-line react/no-danger -- static JSON-LD, no user input involved

@@ -13,6 +13,7 @@ import {
 import { BackLink } from '@/components/practice/back-link';
 import type { ListeningQuestion } from '@/lib/listening-content';
 import type { AutoScoredAttemptResult } from '@/lib/attempts';
+import { friendlyErrorMessage } from '@/lib/friendly-error';
 import { startAttempt, submitAttempt } from './actions';
 
 const MAX_ATTEMPTS = 3;
@@ -229,6 +230,10 @@ export default function ListeningAttemptClient({
     setError('');
     try {
       const started = await startAttempt(task.id, questionType);
+      if (!started.ok) {
+        setError(started.error);
+        return;
+      }
       setAttemptId(started.attemptId);
       setAttemptNumber(started.attemptNumber);
       setAudioUrl(started.audioUrl);
@@ -242,7 +247,7 @@ export default function ListeningAttemptClient({
       setSecondsLeft(Math.floor(remaining));
       setAudioPhase('ready');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not start this Listening task.');
+      setError(friendlyErrorMessage(err, 'Could not start this Listening task. Please try again.'));
     } finally {
       setStarting(false);
     }
@@ -254,6 +259,10 @@ export default function ListeningAttemptClient({
     setSubmitting(true);
     try {
       const result = await submitAttempt(attemptId, task.id, answers);
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
       const completed: AutoScoredAttemptResult = {
         id: attemptId,
         attemptNumber: attemptNumber ?? attempts.length + 1,
@@ -275,7 +284,7 @@ export default function ListeningAttemptClient({
           .sort((a, b) => a.attemptNumber - b.attemptNumber),
       );
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not submit your Listening answers.');
+      setError(friendlyErrorMessage(err, 'Could not submit your Listening answers. Please try again.'));
     } finally {
       inFlight.current = false;
       setSubmitting(false);

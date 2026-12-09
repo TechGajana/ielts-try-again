@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { CircleAlert, CircleCheck, ClipboardCheck, Clock, LoaderCircle, Volume2 } from 'lucide-react';
+import { friendlyErrorMessage } from '@/lib/friendly-error';
 import {
   AUTOSAVE_SECONDS,
   MOCK_SECTIONS,
@@ -255,7 +256,7 @@ export default function MockRunner({ mockId, initial }: { mockId: string; initia
       }
       applyState(res.result.state);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not continue. Check your connection.');
+      setError(friendlyErrorMessage(err, 'Could not continue. Check your connection.'));
       // Wait a moment before the timer is allowed to try again
       setTimeout(() => {
         advancingRef.current = false;

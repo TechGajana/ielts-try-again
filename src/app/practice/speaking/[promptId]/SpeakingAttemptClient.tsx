@@ -10,6 +10,7 @@ import {
   PREP_SECONDS,
   type SpeakingResult,
 } from '@/lib/speaking-config';
+import { friendlyErrorMessage } from '@/lib/friendly-error';
 import {
   startSpeakingAttempt,
   submitSpeakingAttempt,
@@ -152,14 +153,20 @@ export default function SpeakingAttemptClient({
         throw new Error(`Upload failed (${res.status})${detail ? `: ${detail}` : ''}`);
       }
 
-      const submitted = await submitSpeakingAttempt(current.attemptId, durationRef.current);
+      const submitRes = await submitSpeakingAttempt(current.attemptId, durationRef.current);
+      if (!submitRes.ok) {
+        setError(submitRes.error);
+        setUploadFailed(true);
+        return;
+      }
+      const submitted = submitRes.data;
       setAttempts((prev) =>
         [...prev.filter((a) => a.id !== submitted.id), submitted].sort((a, b) => a.attemptNumber - b.attemptNumber),
       );
       setResult(submitted);
       setPhase('result');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not upload your recording.');
+      setError(friendlyErrorMessage(err, 'Could not upload your recording. Please try again.'));
       setUploadFailed(true);
     }
   }, []);
@@ -219,7 +226,13 @@ export default function SpeakingAttemptClient({
       } catch {
         throw new Error('Microphone access is blocked. Allow the microphone in your browser and try again.');
       }
-      const a = await startSpeakingAttempt(prompt.id);
+      const started = await startSpeakingAttempt(prompt.id);
+      if (!started.ok) {
+        releaseAudio();
+        setError(started.error);
+        return;
+      }
+      const a = started.data;
       activeRef.current = a;
       setActive(a);
       setNotes('');
@@ -230,7 +243,7 @@ export default function SpeakingAttemptClient({
       setPhase('prep');
     } catch (err) {
       releaseAudio();
-      setError(err instanceof Error ? err.message : 'Could not start the attempt');
+      setError(friendlyErrorMessage(err, 'Could not start the attempt. Please try again.'));
     } finally {
       setStarting(false);
     }
